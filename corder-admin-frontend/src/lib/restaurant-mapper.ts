@@ -84,6 +84,7 @@ export function toRestaurant(r: PlatformRestaurantDto): Restaurant {
     nextUnpaidPeriod: r.nextUnpaidPeriod,
     totalCollectedAmount: fromMinorUnits(toMinorUnits(r.totalCollectedAmount ?? 0)),
     isAccessSuspended: Boolean(r.isAccessSuspended),
+    paymentReminderActive: Boolean(r.paymentReminderActive),
     suspensionReason: r.suspensionReason ?? null,
     suspendedAt: r.suspendedAt ?? null,
     lastPaymentDate: r.lastPaymentDate ?? null,

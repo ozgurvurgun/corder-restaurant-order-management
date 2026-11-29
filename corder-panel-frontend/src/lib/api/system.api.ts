@@ -42,6 +42,7 @@ export interface MerchantBillingInfoDto {
   duePeriods?: string[]
   nextUnpaidPeriod?: string
   isAccessSuspended: boolean
+  paymentReminderActive?: boolean
   suspensionReason: string | null
   lastPaymentDate: string | null
   lastPaidPeriod: string | null

@@ -132,3 +132,8 @@ export class SuspendRestaurantBillingDto {
   @IsString()
   note?: string;
 }
+
+export class TogglePaymentReminderDto {
+  @IsBoolean()
+  active: boolean;
+}

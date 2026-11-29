@@ -28,25 +28,12 @@ export function EditRestaurantPage() {
   const navigate = useNavigate()
   const confirm = useConfirm()
   const {
-    restaurants,
-    restaurantsLoading,
-    restaurantsError,
-    loadRestaurants,
-    billingConfig,
-    loadBillingConfig,
-    updateRestaurant,
-    recordRestaurantPayment,
-    updateRestaurantPayment,
-    deleteRestaurantPayment,
-    suspendRestaurantUnpaid,
-    unsuspendRestaurantAccess,
-    deleteRestaurant,
-    rootAdminsForRestaurant,
-    rootAdminsLoading,
-    rootAdminsError,
-    loadRootAdmins,
-    addRootAdmin,
-    deleteRootAdmin,
+    restaurants, restaurantsLoading, restaurantsError, loadRestaurants,
+    billingConfig, loadBillingConfig, updateRestaurant, recordRestaurantPayment,
+    updateRestaurantPayment, deleteRestaurantPayment, suspendRestaurantUnpaid,
+    unsuspendRestaurantAccess, togglePaymentReminder, deleteRestaurant,
+    rootAdminsForRestaurant, rootAdminsLoading, rootAdminsError,
+    loadRootAdmins, addRootAdmin, deleteRootAdmin,
   } = useAdminStore()
 
   const restaurant = id ? restaurants.find((r) => r.id === id) : undefined
@@ -215,6 +202,25 @@ export function EditRestaurantPage() {
     }
   }
 
+  const handleTogglePaymentReminder = async () => {
+    const nextActive = !restaurant.paymentReminderActive
+    setBillingBusy(true)
+    setError("")
+    setSaveMsg("")
+    try {
+      await togglePaymentReminder(id, nextActive)
+      setSaveMsg(
+        nextActive
+          ? "Merchant Panel sağ alt ödeme uyarısı (30 sn döngülü) aktif edildi."
+          : "Merchant Panel sağ alt ödeme uyarısı kapatıldı."
+      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Ödeme uyarısı güncellenemedi")
+    } finally {
+      setBillingBusy(false)
+    }
+  }
+
   const handleDeleteRestaurant = async () => {
     if (
       deleting ||
@@ -289,6 +295,7 @@ export function EditRestaurantPage() {
         onOpenHistoryModal={() => setHistoryModalOpen(true)}
         onSuspend={() => void handleQuickSuspend()}
         onUnsuspend={() => void handleQuickUnsuspend()}
+        onTogglePaymentReminder={() => void handleTogglePaymentReminder()}
       />
 
       <RestaurantSupportConsole restaurantId={id} restaurantName={restaurant.name} />

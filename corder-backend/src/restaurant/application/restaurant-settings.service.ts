@@ -39,6 +39,7 @@ export interface RestaurantSettingsDto {
   autoCloseShiftEnabled?: boolean;
   autoCloseShiftTime?: string;
   voiceAnnouncementEnabled?: boolean;
+  paymentReminderActive?: boolean;
 }
 
 export interface MerchantBillingInfoDto {
@@ -59,6 +60,7 @@ export interface MerchantBillingInfoDto {
   duePeriods: string[];
   nextUnpaidPeriod: string;
   isAccessSuspended: boolean;
+  paymentReminderActive: boolean;
   suspensionReason: string | null;
   lastPaymentDate: string | null;
   lastPaidPeriod: string | null;
@@ -132,6 +134,7 @@ export class RestaurantSettingsService {
         r.autoCloseShiftTime,
       ),
       voiceAnnouncementEnabled: r.voiceAnnouncementEnabled !== false,
+      paymentReminderActive: Boolean(r.paymentReminderActive),
     };
   }
 
@@ -196,6 +199,7 @@ export class RestaurantSettingsService {
       duePeriods: summary.duePeriods,
       nextUnpaidPeriod: summary.nextUnpaidPeriod,
       isAccessSuspended: Boolean(r.isAccessSuspended),
+      paymentReminderActive: Boolean(r.paymentReminderActive),
       suspensionReason: r.suspensionReason ?? null,
       lastPaymentDate: summary.lastPaymentDate
         ? summary.lastPaymentDate.toISOString()

@@ -90,6 +90,14 @@ export function useBillingStoreSlice(loadRestaurants: () => Promise<void>) {
     [loadRestaurants]
   )
 
+  const togglePaymentReminder = useCallback(
+    async (id: string, active: boolean) => {
+      await platform.restaurants.togglePaymentReminder(id, active)
+      await loadRestaurants()
+    },
+    [loadRestaurants]
+  )
+
   const suspendAllUnpaidRestaurants = useCallback(async () => {
     const res = await platform.billing.suspendAllUnpaid()
     await loadRestaurants()
@@ -107,6 +115,7 @@ export function useBillingStoreSlice(loadRestaurants: () => Promise<void>) {
     deleteRestaurantPayment,
     suspendRestaurantUnpaid,
     unsuspendRestaurantAccess,
+    togglePaymentReminder,
     suspendAllUnpaidRestaurants,
   }
 }

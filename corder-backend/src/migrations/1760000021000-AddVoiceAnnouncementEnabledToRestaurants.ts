@@ -19,3 +19,4 @@ export class AddVoiceAnnouncementEnabledToRestaurants1760000021000
     `);
   }
 }
+

@@ -11,6 +11,7 @@ import {
 import {
   AlertCircle,
   Ban,
+  BellRing,
   CalendarRange,
   CheckCircle2,
   Clock,
@@ -27,6 +28,7 @@ interface RestaurantBillingBannerProps {
   onOpenHistoryModal: () => void
   onSuspend: () => void
   onUnsuspend: () => void
+  onTogglePaymentReminder?: () => void
 }
 
 export function RestaurantBillingBanner({
@@ -37,8 +39,10 @@ export function RestaurantBillingBanner({
   onOpenHistoryModal,
   onSuspend,
   onUnsuspend,
+  onTogglePaymentReminder,
 }: RestaurantBillingBannerProps) {
   const overdueCount = restaurant.overduePeriods?.length ?? 0
+  const reminderActive = Boolean(restaurant.paymentReminderActive)
 
   return (
     <div
@@ -85,6 +89,12 @@ export function RestaurantBillingBanner({
                 <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Ödendi • Erişim Açık
+                </span>
+              )}
+              {reminderActive && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                  <BellRing className="h-3.5 w-3.5 text-amber-700" />
+                  Sağ Alt Lisans / Ödeme Uyarısı Aktif (30 sn Döngülü)
                 </span>
               )}
             </div>
@@ -150,6 +160,23 @@ export function RestaurantBillingBanner({
             <CalendarRange className="h-4 w-4 text-[#e63462]" />
             Dönem Çizelgesi &amp; Geçmiş ({restaurant.paymentHistory?.length ?? 0})
           </button>
+
+          {onTogglePaymentReminder && (
+            <button
+              type="button"
+              disabled={billingBusy}
+              onClick={onTogglePaymentReminder}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3.5 text-[12px] font-semibold transition-colors disabled:opacity-50 ${
+                reminderActive
+                  ? "border-amber-400 bg-amber-500 text-white hover:bg-amber-600"
+                  : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+              }`}
+              title="Merchant Panel sağ alt köşede 30 saniyede bir tekrar beliren yarı şeffaf ödeme/lisans uyarısını aç veya kapat"
+            >
+              <BellRing className="h-4 w-4" />
+              {reminderActive ? "Ödeme Uyarısını Kapat" : "Sağ Alt Ödeme Uyarısı Aç"}
+            </button>
+          )}
 
           {isSuspended ? (
             <button

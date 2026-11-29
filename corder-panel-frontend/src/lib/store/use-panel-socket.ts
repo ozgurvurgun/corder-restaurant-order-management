@@ -179,6 +179,16 @@ export function usePanelSocket(params: {
       }
     }
 
+    const handlePaymentReminderUpdated = (payload: {
+      paymentReminderActive?: boolean
+    }) => {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("corder:payment-reminder-updated", { detail: payload }),
+        )
+      }
+    }
+
     const handleFraudAlert = (payload: {
       id?: string
       title?: string
@@ -389,6 +399,7 @@ export function usePanelSocket(params: {
     socket.on("tables:presence", handleTablesPresence)
     socket.on("waiter:called", handleWaiterCalled)
     socket.on("waiter:voice-settings-updated", handleVoiceSettingsUpdated)
+    socket.on("billing:payment-reminder-updated", handlePaymentReminderUpdated)
     socket.on("fraud:alert", handleFraudAlert)
     socket.on("platform:notification", handlePlatformNotification)
     socket.on("platform:system_update", handleSystemUpdate)
@@ -406,6 +417,7 @@ export function usePanelSocket(params: {
       socket.off("tables:presence", handleTablesPresence)
       socket.off("waiter:called", handleWaiterCalled)
       socket.off("waiter:voice-settings-updated", handleVoiceSettingsUpdated)
+      socket.off("billing:payment-reminder-updated", handlePaymentReminderUpdated)
       socket.off("fraud:alert", handleFraudAlert)
       socket.off("platform:notification", handlePlatformNotification)
       socket.off("platform:system_update", handleSystemUpdate)

@@ -20,6 +20,7 @@ import { ExecuteSupportActionDto } from './dto/execute-support-action.dto';
 import {
   RecordRestaurantPaymentDto,
   SuspendRestaurantBillingDto,
+  TogglePaymentReminderDto,
   UpdatePlatformBillingConfigDto,
   UpdateRestaurantPaymentDto,
 } from './dto/platform-billing.dto';
@@ -143,6 +144,18 @@ export class RestaurantsController {
     @Body() dto: SuspendRestaurantBillingDto,
   ) {
     const updated = await this.billingService.unsuspendAccess(id, dto?.note);
+    return sanitizeRestaurant(updated);
+  }
+
+  @Post(':id/billing/payment-reminder')
+  async togglePaymentReminder(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TogglePaymentReminderDto,
+  ) {
+    const updated = await this.billingService.setPaymentReminder(
+      id,
+      Boolean(dto?.active),
+    );
     return sanitizeRestaurant(updated);
   }
 

@@ -432,6 +432,12 @@ export class RestaurantService {
       entity.suspensionReason = dto.isAccessSuspended ? 'payment_overdue' : null;
       entity.suspendedAt = dto.isAccessSuspended ? (entity.suspendedAt ?? new Date()) : null;
     }
+    const reminderToggled =
+      dto.paymentReminderActive !== undefined &&
+      Boolean(dto.paymentReminderActive) !== Boolean(entity.paymentReminderActive);
+    if (dto.paymentReminderActive !== undefined) {
+      entity.paymentReminderActive = Boolean(dto.paymentReminderActive);
+    }
 
     if (dto.terminalEmail !== undefined || dto.printAgentUsername !== undefined) {
       const creds = await this.resolveDeviceCredentials({
@@ -466,6 +472,11 @@ export class RestaurantService {
     const saved = await this.repo.save(entity);
     await this.syncPersistedBillingSummary(saved.id);
     await this.autoLinkBrandOwners(saved);
+    if (reminderToggled) {
+      this.ordersGateway.emitPaymentReminderUpdated(saved.id, {
+        paymentReminderActive: Boolean(saved.paymentReminderActive),
+      });
+    }
     if (saved.isAccessSuspended || saved.status !== 'active') {
       this.ordersGateway.emitAuthExpired(saved.id, buildPaymentSuspendedErrorMessage(saved.name));
     }

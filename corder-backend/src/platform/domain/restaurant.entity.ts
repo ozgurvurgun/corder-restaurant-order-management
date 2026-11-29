@@ -99,6 +99,10 @@ export class RestaurantEntity {
   @Column({ name: 'is_access_suspended', type: 'boolean', default: false })
   isAccessSuspended: boolean;
 
+  /** Whether the persistent bottom-right Windows-style payment/license reminder overlay is active in Merchant Panel. */
+  @Column({ name: 'payment_reminder_active', type: 'boolean', default: false })
+  paymentReminderActive: boolean;
+
   @Column({ name: 'suspension_reason', type: 'varchar', length: 160, nullable: true })
   suspensionReason: string | null;
 

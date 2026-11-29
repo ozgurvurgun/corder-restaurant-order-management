@@ -70,6 +70,7 @@ export interface Restaurant {
   nextUnpaidPeriod?: string
   totalCollectedAmount?: number
   isAccessSuspended?: boolean
+  paymentReminderActive?: boolean
   suspensionReason?: string | null
   suspendedAt?: string | null
   lastPaymentDate?: string | null

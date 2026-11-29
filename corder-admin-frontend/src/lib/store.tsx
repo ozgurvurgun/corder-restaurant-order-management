@@ -54,6 +54,7 @@ type StoreContextType = {
   deleteRestaurantPayment: (id: string, paymentId: string) => Promise<void>
   suspendRestaurantUnpaid: (id: string, note?: string) => Promise<void>
   unsuspendRestaurantAccess: (id: string, note?: string) => Promise<void>
+  togglePaymentReminder: (id: string, active: boolean) => Promise<void>
   deleteRestaurant: (id: string) => Promise<void>
   billingConfig: PlatformBillingConfig | null
   billingConfigError: string | null
@@ -211,6 +212,7 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
             : undefined,
         billingStartPeriod: r.billingStartPeriod,
         isAccessSuspended: r.isAccessSuspended,
+        paymentReminderActive: r.paymentReminderActive,
         billingNotes: r.billingNotes,
         terminalEmail: r.terminalEmail,
         terminalPassword: r.terminalPassword,

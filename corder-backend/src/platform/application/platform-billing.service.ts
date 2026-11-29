@@ -217,6 +217,7 @@ export class PlatformBillingService {
 
       if (dto.reopenAccess !== false) {
         entity.isAccessSuspended = false;
+        entity.paymentReminderActive = false;
         entity.suspensionReason = null;
         entity.suspendedAt = null;
         entity.status = 'active';
@@ -225,6 +226,11 @@ export class PlatformBillingService {
       await em.save(RestaurantEntity, entity);
       await this.restaurantService.syncPersistedBillingSummary(id, em);
     });
+    if (dto.reopenAccess !== false) {
+      this.ordersGateway.emitPaymentReminderUpdated(id, {
+        paymentReminderActive: false,
+      });
+    }
     return this.restaurantService.findOneEnriched(id);
   }
 
@@ -341,6 +347,23 @@ export class PlatformBillingService {
       }
       await em.save(RestaurantEntity, entity);
       await this.restaurantService.syncPersistedBillingSummary(id, em);
+    });
+    return this.restaurantService.findOneEnriched(id);
+  }
+
+  async setPaymentReminder(id: string, active: boolean) {
+    const nextActive = Boolean(active);
+    await this.runInTransaction(async (em) => {
+      const entity = await em.findOne(RestaurantEntity, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!entity) throw new NotFoundException('Restaurant not found');
+      entity.paymentReminderActive = nextActive;
+      await em.save(RestaurantEntity, entity);
+    });
+    this.ordersGateway.emitPaymentReminderUpdated(id, {
+      paymentReminderActive: nextActive,
     });
     return this.restaurantService.findOneEnriched(id);
   }

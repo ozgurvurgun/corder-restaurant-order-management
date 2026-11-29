@@ -11,6 +11,7 @@ import {
   AlertCircle,
   Ban,
   Bell,
+  BellRing,
   Building2,
   CheckCircle2,
   Clock,
@@ -37,6 +38,7 @@ export function RestaurantsPage() {
     recordRestaurantPayment,
     suspendRestaurantUnpaid,
     unsuspendRestaurantAccess,
+    togglePaymentReminder,
   } = useAdminStore()
 
   const [searchQuery, setSearchQuery] = useState("")
@@ -87,6 +89,23 @@ export function RestaurantsPage() {
       showNotice(`${name} mekanının sistem erişimi yeniden açıldı.`)
     } catch (err) {
       showNotice(err instanceof Error ? err.message : "Erişim açılamadı", "err")
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const handleTogglePaymentReminder = async (r: Restaurant) => {
+    const nextActive = !r.paymentReminderActive
+    setBusyId(r.id)
+    try {
+      await togglePaymentReminder(r.id, nextActive)
+      showNotice(
+        nextActive
+          ? `${r.name} için Merchant Panel sağ alt ödeme uyarısı (30 sn döngülü) açıldı.`
+          : `${r.name} için Merchant Panel sağ alt ödeme uyarısı kapatıldı.`
+      )
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : "Ödeme uyarısı güncellenemedi", "err")
     } finally {
       setBusyId(null)
     }
@@ -333,6 +352,20 @@ export function RestaurantsPage() {
                             className="rounded-lg bg-[#34c759] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#2db84e] disabled:opacity-50"
                           >
                             Tahsilat Al
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleTogglePaymentReminder(r)}
+                            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                              r.paymentReminderActive
+                                ? "border-amber-400 bg-amber-500 text-white hover:bg-amber-600"
+                                : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                            }`}
+                            title="Merchant Panel sağ alt köşede 30 saniyede bir tekrar çıkan ödeme/lisans uyarısını aç veya kapat"
+                          >
+                            <BellRing className="h-3 w-3" />
+                            {r.paymentReminderActive ? "Uyarıyı Kapat" : "Ödeme Uyarısı"}
                           </button>
                           {isSusp ? (
                             <button

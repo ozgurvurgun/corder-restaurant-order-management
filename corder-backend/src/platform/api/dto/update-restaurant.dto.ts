@@ -96,6 +96,10 @@ export class UpdateRestaurantDto {
   isAccessSuspended?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  paymentReminderActive?: boolean;
+
+  @IsOptional()
   @IsString()
   billingNotes?: string | null;
 

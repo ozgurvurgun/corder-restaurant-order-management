@@ -27,6 +27,7 @@ import StockView from "@/components/panel/stock-view"
 import TechnicalView from "@/components/panel/technical-view"
 import CampaignManagement from "@/components/panel/campaign-management"
 import { SystemUpdateModal } from "@/components/panel/SystemUpdateModal"
+import { PaymentWatermarkOverlay } from "@/components/panel/PaymentWatermarkOverlay"
 
 function isViewPermitted(
   view: PanelViewId,
@@ -220,6 +221,10 @@ export function AuthenticatedShell() {
                 onOpenCommandPalette={() => setCommandPaletteOpen(true)}
               />
               <SystemUpdateModal />
+              <PaymentWatermarkOverlay
+                onNavigateToBilling={() => handleNavigate("billing")}
+                canNavigateToBilling={checkViewAllowed("billing")}
+              />
             </div>
           </PanelFontSizeProvider>
         </PanelToastProvider>

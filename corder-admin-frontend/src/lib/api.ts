@@ -290,8 +290,8 @@ export const platform = {
         whatsapp?: string; instagram?: string; facebook?: string; website?: string; workingHours?: string
         status?: "active" | "inactive"; brandName?: string | null; branchType?: RestaurantBranchType
         franchiseeCompanyName?: string | null; royaltyRate?: number; monthlyFee?: number
-        billingStartPeriod?: string; isAccessSuspended?: boolean; billingNotes?: string | null
-        terminalEmail?: string | null; terminalPassword?: string
+        billingStartPeriod?: string; isAccessSuspended?: boolean; paymentReminderActive?: boolean
+        billingNotes?: string | null; terminalEmail?: string | null; terminalPassword?: string
         printAgentUsername?: string | null; printAgentPassword?: string
       },
     ) {
@@ -330,6 +330,12 @@ export const platform = {
         { method: "POST", body: JSON.stringify(body ?? {}) }
       )
     },
+    async togglePaymentReminder(id: string, active: boolean) {
+      return platformFetch<PlatformRestaurantDto>(
+        `/platform/restaurants/${id}/billing/payment-reminder`,
+        { method: "POST", body: JSON.stringify({ active }) }
+      )
+    },
     async delete(id: string) {
       return platformFetch<void>(`/platform/restaurants/${id}`, { method: "DELETE" })
     },
@@ -357,44 +363,19 @@ export const platform = {
     },
     async create(
       restaurantId: string,
-      body: {
-        name: string
-        email: string
-        phone?: string
-        bossTier?: BossTier
-        brandName?: string | null
-        password: string
-      }
+      body: { name: string; email: string; phone?: string; bossTier?: BossTier; brandName?: string | null; password: string }
     ) {
-      return platformFetch<BossDto>(
-        `/platform/restaurants/${restaurantId}/root-admins`,
-        { method: "POST", body: JSON.stringify(body) }
-      )
+      return platformFetch<BossDto>(`/platform/restaurants/${restaurantId}/root-admins`, { method: "POST", body: JSON.stringify(body) })
     },
     async linkExisting(restaurantId: string, bossId: string) {
-      return platformFetch<BossDto>(
-        `/platform/restaurants/${restaurantId}/root-admins/link/${bossId}`,
-        { method: "POST" }
-      )
+      return platformFetch<BossDto>(`/platform/restaurants/${restaurantId}/root-admins/link/${bossId}`, { method: "POST" })
     },
     async update(
       restaurantId: string,
       id: string,
-      body: {
-        name?: string
-        email?: string
-        phone?: string | null
-        bossTier?: BossTier
-        brandName?: string | null
-        password?: string
-        isActive?: boolean
-        restaurantIds?: string[]
-      }
+      body: { name?: string; email?: string; phone?: string | null; bossTier?: BossTier; brandName?: string | null; password?: string; isActive?: boolean; restaurantIds?: string[] }
     ) {
-      return platformFetch<BossDto>(
-        `/platform/restaurants/${restaurantId}/root-admins/${id}`,
-        { method: "PUT", body: JSON.stringify(body) }
-      )
+      return platformFetch<BossDto>(`/platform/restaurants/${restaurantId}/root-admins/${id}`, { method: "PUT", body: JSON.stringify(body) })
     },
     async delete(restaurantId: string, id: string) {
       return platformFetch<void>(

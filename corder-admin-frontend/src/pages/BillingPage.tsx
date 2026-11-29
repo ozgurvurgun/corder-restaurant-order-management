@@ -57,6 +57,7 @@ export function BillingPage() {
     deleteRestaurantPayment,
     suspendRestaurantUnpaid,
     unsuspendRestaurantAccess,
+    togglePaymentReminder,
     suspendAllUnpaidRestaurants,
   } = useAdminStore()
 
@@ -199,6 +200,23 @@ export function BillingPage() {
       showNotice(`${r.name} işletmesinin sistem erişimi yeniden açıldı.`)
     } catch (err) {
       showNotice(err instanceof Error ? err.message : "Erişim açılamadı", "err")
+    } finally {
+      setBusyRestId(null)
+    }
+  }
+
+  const handleTogglePaymentReminder = async (r: Restaurant) => {
+    const nextActive = !r.paymentReminderActive
+    setBusyRestId(r.id)
+    try {
+      await togglePaymentReminder(r.id, nextActive)
+      showNotice(
+        nextActive
+          ? `${r.name} Merchant Panel sağ alt ödeme uyarısı (30 sn döngülü) açıldı.`
+          : `${r.name} Merchant Panel sağ alt ödeme uyarısı kapatıldı.`
+      )
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : "Ödeme uyarısı güncellenemedi", "err")
     } finally {
       setBusyRestId(null)
     }
@@ -377,6 +395,7 @@ export function BillingPage() {
           onOpenHistory={(r) => setHistoryModalRestId(r.id)}
           onSuspendUnpaid={(r) => void handleSuspendUnpaid(r)}
           onUnsuspendAccess={(r) => void handleUnsuspendAccess(r)}
+          onTogglePaymentReminder={(r) => void handleTogglePaymentReminder(r)}
           onBulkSuspendUnpaid={() => void handleBulkSuspendUnpaid()}
         />
       )}

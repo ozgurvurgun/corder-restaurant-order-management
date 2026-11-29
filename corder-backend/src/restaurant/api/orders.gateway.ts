@@ -306,6 +306,17 @@ export class OrdersGateway
     }
   }
 
+  emitPaymentReminderUpdated(
+    restaurantId: string,
+    payload: { paymentReminderActive: boolean },
+  ) {
+    if (this.server) {
+      this.server
+        .to(getRestaurantRoom(restaurantId))
+        .emit('billing:payment-reminder-updated', payload);
+    }
+  }
+
   emitNotificationsUpdated(restaurantId: string) {
     if (!this.server) return;
     this.server.to(getRestaurantRoom(restaurantId)).emit('notifications:updated');
