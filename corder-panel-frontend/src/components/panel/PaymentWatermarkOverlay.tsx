@@ -6,7 +6,7 @@ import { formatCurrency } from "@/lib/format"
 import type { MerchantBillingInfoDto } from "@/lib/api/system.api"
 import { showPanelToast } from "./panel-toast"
 
-const REAPPEAR_DELAY_MS = 30_000
+const REAPPEAR_DELAY_MS = 10_000
 
 const TURKISH_MONTHS = [
   "Ocak",
@@ -178,7 +178,7 @@ export function PaymentWatermarkOverlay(props: {
         <button
           type="button"
           onClick={handleDismiss30Seconds}
-          title="Kapat (Ödeme onaylanana kadar 30 saniye sonra tekrar görünür)"
+          title="Kapat (Ödeme onaylanana kadar 10 saniye sonra tekrar görünür)"
           aria-label="Geçici olarak kapat"
           className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-colors"
         >

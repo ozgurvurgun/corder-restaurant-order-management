@@ -94,7 +94,7 @@ export function RestaurantBillingBanner({
               {reminderActive && (
                 <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
                   <BellRing className="h-3.5 w-3.5 text-amber-700" />
-                  Sağ Alt Lisans / Ödeme Uyarısı Aktif (30 sn Döngülü)
+                  Sağ Alt Lisans / Ödeme Uyarısı Aktif (10 sn Döngülü)
                 </span>
               )}
             </div>
@@ -171,7 +171,7 @@ export function RestaurantBillingBanner({
                   ? "border-amber-400 bg-amber-500 text-white hover:bg-amber-600"
                   : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
               }`}
-              title="Merchant Panel sağ alt köşede 30 saniyede bir tekrar beliren yarı şeffaf ödeme/lisans uyarısını aç veya kapat"
+              title="Merchant Panel sağ alt köşede 10 saniyede bir tekrar beliren yarı şeffaf ödeme/lisans uyarısını aç veya kapat"
             >
               <BellRing className="h-4 w-4" />
               {reminderActive ? "Ödeme Uyarısını Kapat" : "Sağ Alt Ödeme Uyarısı Aç"}

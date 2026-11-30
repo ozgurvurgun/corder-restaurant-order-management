@@ -211,7 +211,7 @@ export function EditRestaurantPage() {
       await togglePaymentReminder(id, nextActive)
       setSaveMsg(
         nextActive
-          ? "Merchant Panel sağ alt ödeme uyarısı (30 sn döngülü) aktif edildi."
+          ? "Merchant Panel sağ alt ödeme uyarısı (10 sn döngülü) aktif edildi."
           : "Merchant Panel sağ alt ödeme uyarısı kapatıldı."
       )
     } catch (err) {

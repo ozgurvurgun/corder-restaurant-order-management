@@ -101,7 +101,7 @@ export function RestaurantsPage() {
       await togglePaymentReminder(r.id, nextActive)
       showNotice(
         nextActive
-          ? `${r.name} için Merchant Panel sağ alt ödeme uyarısı (30 sn döngülü) açıldı.`
+          ? `${r.name} için Merchant Panel sağ alt ödeme uyarısı (10 sn döngülü) açıldı.`
           : `${r.name} için Merchant Panel sağ alt ödeme uyarısı kapatıldı.`
       )
     } catch (err) {
@@ -362,7 +362,7 @@ export function RestaurantsPage() {
                                 ? "border-amber-400 bg-amber-500 text-white hover:bg-amber-600"
                                 : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
                             }`}
-                            title="Merchant Panel sağ alt köşede 30 saniyede bir tekrar çıkan ödeme/lisans uyarısını aç veya kapat"
+                            title="Merchant Panel sağ alt köşede 10 saniyede bir tekrar çıkan ödeme/lisans uyarısını aç veya kapat"
                           >
                             <BellRing className="h-3 w-3" />
                             {r.paymentReminderActive ? "Uyarıyı Kapat" : "Ödeme Uyarısı"}

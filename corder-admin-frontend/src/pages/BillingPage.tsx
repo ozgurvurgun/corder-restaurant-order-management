@@ -212,7 +212,7 @@ export function BillingPage() {
       await togglePaymentReminder(r.id, nextActive)
       showNotice(
         nextActive
-          ? `${r.name} Merchant Panel sağ alt ödeme uyarısı (30 sn döngülü) açıldı.`
+          ? `${r.name} Merchant Panel sağ alt ödeme uyarısı (10 sn döngülü) açıldı.`
           : `${r.name} Merchant Panel sağ alt ödeme uyarısı kapatıldı.`
       )
     } catch (err) {
