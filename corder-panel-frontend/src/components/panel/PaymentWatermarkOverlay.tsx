@@ -152,11 +152,37 @@ export function PaymentWatermarkOverlay(props: {
   }
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="fixed bottom-4 right-4 z-[85] w-[355px] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-white/20 bg-[#161618]/65 hover:bg-[#161618]/88 backdrop-blur-md text-white/90 shadow-2xl p-4 transition-all duration-300 select-none"
-    >
+    <>
+      <style>{`
+        @keyframes corderPaymentBlink {
+          0%, 100% {
+            opacity: 0.68;
+            border-color: rgba(251, 191, 36, 0.28);
+            box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.55), 0 0 0 0 rgba(245, 158, 11, 0);
+            transform: scale(1);
+          }
+          50% {
+            opacity: 0.94;
+            border-color: rgba(251, 191, 36, 0.85);
+            box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.7), 0 0 26px 4px rgba(245, 158, 11, 0.38), 0 0 0 1.5px rgba(251, 191, 36, 0.55);
+            transform: scale(1.012);
+          }
+        }
+        .corder-payment-watermark-blink {
+          animation: corderPaymentBlink 2.1s ease-in-out infinite;
+        }
+        .corder-payment-watermark-blink:hover {
+          animation-play-state: paused;
+          opacity: 0.96 !important;
+          border-color: rgba(251, 191, 36, 0.75) !important;
+          transform: scale(1) !important;
+        }
+      `}</style>
+      <div
+        role="status"
+        aria-live="polite"
+        className="corder-payment-watermark-blink fixed bottom-4 right-4 z-[85] w-[355px] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-amber-400/40 bg-[#161618]/72 hover:bg-[#161618]/92 backdrop-blur-md text-white/95 p-4 transition-colors duration-300 select-none"
+      >
       <div className="flex items-start justify-between gap-2.5">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-300">
@@ -247,6 +273,7 @@ export function PaymentWatermarkOverlay(props: {
           </button>
         )}
       </div>
-    </div>
+      </div>
+    </>
   )
 }
