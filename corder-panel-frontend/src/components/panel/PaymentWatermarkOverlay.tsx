@@ -157,25 +157,22 @@ export function PaymentWatermarkOverlay(props: {
         @keyframes corderPaymentBlink {
           0%, 100% {
             opacity: 0.68;
-            border-color: rgba(251, 191, 36, 0.28);
+            border-color: rgba(251, 191, 36, 0.25);
             box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.55), 0 0 0 0 rgba(245, 158, 11, 0);
-            transform: scale(1);
           }
           50% {
-            opacity: 0.94;
-            border-color: rgba(251, 191, 36, 0.85);
-            box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.7), 0 0 26px 4px rgba(245, 158, 11, 0.38), 0 0 0 1.5px rgba(251, 191, 36, 0.55);
-            transform: scale(1.012);
+            opacity: 0.95;
+            border-color: rgba(251, 191, 36, 0.9);
+            box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.7), 0 0 28px 4px rgba(245, 158, 11, 0.42), 0 0 0 1.5px rgba(251, 191, 36, 0.6);
           }
         }
         .corder-payment-watermark-blink {
-          animation: corderPaymentBlink 2.1s ease-in-out infinite;
+          animation: corderPaymentBlink 1.8s ease-in-out infinite;
         }
         .corder-payment-watermark-blink:hover {
           animation-play-state: paused;
           opacity: 0.96 !important;
           border-color: rgba(251, 191, 36, 0.75) !important;
-          transform: scale(1) !important;
         }
       `}</style>
       <div
