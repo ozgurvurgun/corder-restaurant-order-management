@@ -109,4 +109,8 @@ export class UpdateRestaurantSettingsDto {
   @IsOptional()
   @IsBoolean()
   voiceAnnouncementEnabled?: boolean;
+
+  @IsOptional()
+  @IsIn(['net', 'gross'])
+  commissionBasis?: 'net' | 'gross';
 }

@@ -81,6 +81,8 @@ export function StaffUsersTab() {
     shiftStartTime?: string | null
     shiftEndTime?: string | null
     shiftCutoffOffsetMinutes?: number
+    commissionEnabled?: boolean
+    commissionRate?: number
   }) => {
     if (!effectiveBranchId) return
     setSubmitting(true)
@@ -380,6 +382,15 @@ export function StaffUsersTab() {
                             Mesai: {u.shiftStartTime} - {u.effectiveShiftEndTime || u.shiftEndTime}
                           </span>
                         )}
+                      {u.commissionEnabled === false ? (
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-zinc-100 px-2.5 py-1 text-[11px] font-medium text-zinc-600">
+                          Prim: Kapalı
+                        </span>
+                      ) : Number(u.commissionRate ?? 0) > 0 ? (
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
+                          Prim: %{Number(u.commissionRate)}
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                 )

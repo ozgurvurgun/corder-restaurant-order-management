@@ -40,6 +40,7 @@ export interface RestaurantSettingsDto {
   autoCloseShiftTime?: string;
   voiceAnnouncementEnabled?: boolean;
   paymentReminderActive?: boolean;
+  commissionBasis?: 'net' | 'gross';
 }
 
 export interface MerchantBillingInfoDto {
@@ -135,6 +136,7 @@ export class RestaurantSettingsService {
       ),
       voiceAnnouncementEnabled: r.voiceAnnouncementEnabled !== false,
       paymentReminderActive: Boolean(r.paymentReminderActive),
+      commissionBasis: r.commissionBasis === 'gross' ? 'gross' : 'net',
     };
   }
 
@@ -294,6 +296,9 @@ export class RestaurantSettingsService {
       const nextVoice = Boolean(dto.voiceAnnouncementEnabled);
       voiceSettingsChanged = r.voiceAnnouncementEnabled !== nextVoice;
       r.voiceAnnouncementEnabled = nextVoice;
+    }
+    if (dto.commissionBasis === 'net' || dto.commissionBasis === 'gross') {
+      r.commissionBasis = dto.commissionBasis;
     }
     if (r.terminalLocationRestrictionEnabled) {
       const lat = r.locationLatitude != null ? Number(r.locationLatitude) : NaN;

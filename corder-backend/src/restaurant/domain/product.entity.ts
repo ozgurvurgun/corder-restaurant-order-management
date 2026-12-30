@@ -49,6 +49,28 @@ export class ProductEntity {
   })
   costPrice: number | null;
 
+  @Column({
+    name: 'commission_rate',
+    type: 'numeric',
+    precision: 5,
+    scale: 2,
+    nullable: true,
+    default: null,
+    transformer: numericColumnTransformer,
+  })
+  commissionRate: number | null;
+
+  @Column({
+    name: 'commission_fixed',
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    nullable: true,
+    default: null,
+    transformer: numericColumnTransformer,
+  })
+  commissionFixed: number | null;
+
   @Column({ name: 'image_url', type: 'varchar', length: 512, nullable: true })
   imageUrl: string | null;
 

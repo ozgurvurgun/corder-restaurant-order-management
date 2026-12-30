@@ -18,6 +18,7 @@ export const categoriesApi = {
       showInMenu?: boolean
       showInQuickSale?: boolean
       parentId?: string | null
+      commissionRate?: number | null
     },
   ) =>
     request<CategoryDto>("/restaurant/categories", {
@@ -34,6 +35,7 @@ export const categoriesApi = {
       showInMenu?: boolean
       showInQuickSale?: boolean
       parentId?: string | null
+      commissionRate?: number | null
     },
   ) =>
     request<CategoryDto>(`/restaurant/categories/${id}`, {

@@ -110,13 +110,95 @@ export interface ShiftSummaryDto {
 
 export type BossDatePreset = "today" | "yesterday" | "week" | "month" | "custom"
 
-export interface WaiterPerformanceDto {
-  waiterName: string
+export type CommissionRuleSource =
+  | "disabled"
+  | "product_fixed"
+  | "product_rate"
+  | "category_rate"
+  | "staff_rate"
+  | "none"
+
+export interface StaffSoldProductBreakdownDto {
+  productId: string | null
+  productName: string
+  categoryId: string | null
+  categoryName: string
+  quantity: number
+  unitPriceAvg: number
+  grossSales: number
+  discountShare: number
+  netSales: number
+  commissionAmount: number
+  ruleSource: CommissionRuleSource
+  ruleValue: number
+}
+
+export interface StaffSoldCategoryBreakdownDto {
+  categoryId: string | null
+  categoryName: string
+  quantity: number
+  grossSales: number
+  netSales: number
+  commissionAmount: number
+}
+
+export interface StaffSalesReportRowDto {
+  staffKey: string
+  staffId: string | null
+  staffName: string
+  role: string | null
+  branchId: string
+  branchName: string
+  commissionEnabled: boolean
+  commissionRate: number
   ordersCount: number
+  checksCount: number
+  itemsSoldCount: number
+  grossSales: number
+  discountShare: number
+  netSales: number
+  commissionTotal: number
+  cancelledCount: number
+  cancelledAmount: number
+  openOrdersItemsCount: number
+  openOrdersAmount: number
+  productsSold: StaffSoldProductBreakdownDto[]
+  categoriesSold: StaffSoldCategoryBreakdownDto[]
+}
+
+export interface StaffSalesReportResponseDto {
+  commissionBasis: "net" | "gross"
+  summary: {
+    staffCount: number
+    ordersCount: number
+    checksCount: number
+    itemsSoldCount: number
+    totalGrossSales: number
+    totalDiscount: number
+    totalNetSales: number
+    totalCommission: number
+    totalCancelledCount: number
+    totalCancelledAmount: number
+  }
+  staff: StaffSalesReportRowDto[]
+}
+
+export interface WaiterPerformanceDto {
+  staffId?: string | null
+  waiterName: string
+  branchName?: string
+  ordersCount: number
+  checksCount?: number
+  itemsSoldCount?: number
+  grossRevenue?: number
   revenue: number
   cancelledCount: number
   cancelledAmount: number
   discountGiven?: number
+  commissionEnabled?: boolean
+  commissionRate?: number
+  commissionTotal?: number
+  productsSold?: StaffSoldProductBreakdownDto[]
 }
 
 export interface CategoryBreakdownDto {
@@ -197,6 +279,8 @@ export interface StaffMemberDto {
   shiftEndTime?: string | null
   shiftCutoffOffsetMinutes?: number
   effectiveShiftEndTime?: string | null
+  commissionEnabled?: boolean
+  commissionRate?: number
   createdAt: string
 }
 
@@ -409,6 +493,8 @@ export interface CatalogProductDto {
   name: string
   description?: string | null
   price: number
+  commissionRate?: number | null
+  commissionFixed?: number | null
   imageUrl?: string | null
   inStock: boolean
   showInMenu?: boolean
@@ -418,6 +504,7 @@ export interface CatalogCategoryDto {
   id: string
   name: string
   slug: string
+  commissionRate?: number | null
 }
 
 export interface SubBossItemDto {
@@ -441,6 +528,7 @@ export type BossTabId =
   | "dashboard"
   | "permissions"
   | "staff"
+  | "staff-sales"
   | "analytics"
   | "operations"
   | "security"

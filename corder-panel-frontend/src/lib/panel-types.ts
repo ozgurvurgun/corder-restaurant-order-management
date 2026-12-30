@@ -43,6 +43,8 @@ export interface PanelUser {
   shiftEndTime?: string | null
   shiftCutoffOffsetMinutes?: number
   effectiveShiftEndTime?: string | null
+  commissionEnabled?: boolean
+  commissionRate?: number
   limits?: {
     maxDiscountPercent: number
     maxDiscountAmount: number | null
@@ -61,6 +63,7 @@ export interface PanelCategory {
   showInTerminal: boolean
   showInMenu: boolean
   showInQuickSale: boolean
+  commissionRate?: number | null
 }
 
 export interface ProductIngredient {
@@ -81,6 +84,8 @@ export interface PanelProduct {
   order?: number
   description?: string
   costPrice?: number
+  commissionRate?: number | null
+  commissionFixed?: number | null
   calories?: number | null
   allergens?: string[]
   ingredients?: ProductIngredient[]

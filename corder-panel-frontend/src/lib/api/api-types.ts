@@ -91,6 +91,7 @@ export interface CategoryDto {
   showInMenu: boolean
   showInQuickSale?: boolean
   order: number
+  commissionRate?: number | null
   createdAt: string
 }
 
@@ -106,6 +107,8 @@ export interface ProductDto {
   description: string | null
   price: number
   costPrice?: number | null
+  commissionRate?: number | null
+  commissionFixed?: number | null
   imageUrl: string | null
   inStock: boolean
   showInMenu?: boolean
@@ -123,6 +126,8 @@ export interface CreateProductBody {
   description?: string
   price: number
   costPrice?: number | null
+  commissionRate?: number | null
+  commissionFixed?: number | null
   imageUrl?: string
   inStock?: boolean
   showInMenu?: boolean
@@ -138,6 +143,8 @@ export interface UpdateProductBody {
   description?: string
   price?: number
   costPrice?: number | null
+  commissionRate?: number | null
+  commissionFixed?: number | null
   imageUrl?: string
   inStock?: boolean
   showInMenu?: boolean
@@ -357,6 +364,7 @@ export interface RestaurantSettingsDto {
   autoCloseShiftEnabled?: boolean
   autoCloseShiftTime?: string
   voiceAnnouncementEnabled?: boolean
+  commissionBasis?: "net" | "gross"
 }
 
 export interface FraudAlertDto {

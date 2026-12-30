@@ -3,7 +3,8 @@ import { usePanelStore } from "@/lib/panel-store"
 import { BarChart, Bar, PieChart, Pie, Cell, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { TrendingUp, ShoppingCart, Ban, Percent, Clock, Receipt, Download, Printer, Filter } from "lucide-react"
 import { HistoryTab } from "./reports/completed-orders-tab"
-import { HourlyDensityTab, PeriodComparisonTab, ProductTrendsTab, useReportAnalyticsData, WaitersTab } from "./reports/analytics-tabs"
+import { HourlyDensityTab, PeriodComparisonTab, ProductTrendsTab, useReportAnalyticsData } from "./reports/analytics-tabs"
+import { StaffSalesCommissionTab } from "./reports/staff-sales-commission-tab"
 import { ISTANBUL_TZ, computeDateFilterBounds, formatCurrency, formatIstanbulDateTime, fromMinorUnits, getIstanbulYmd, toMinorUnits } from "@/lib/format"
 import { escapeHtml } from "@/lib/qr-svg"
 import { computeReportForClosedTables } from "@/lib/store/panel-local-storage"
@@ -40,6 +41,7 @@ export default function ReportsView() {
     isBoss || hasPermission("reports.view_operational", "reports.view_financial")
   const canViewStaffPerf =
     isBoss || hasPermission("reports.view_staff_performance")
+  const canManageSettings = isBoss || hasPermission("system.manage_settings")
 
   const { allPeriodReports, productTrends, hourlyDensity } =
     useReportAnalyticsData(closedTables, cancelledItems)
@@ -120,7 +122,7 @@ export default function ReportsView() {
       list.push({ id: "density", label: "Yoğunluk Analizi" })
     }
     if (canViewStaffPerf) {
-      list.push({ id: "waiters", label: "Garson Performansı" })
+      list.push({ id: "waiters", label: "Personel Satış & Prim" })
     }
     if (canViewOperational || canViewFinancial) {
       list.push({ id: "history", label: "Geçmiş Kayıtlar" })
@@ -480,7 +482,25 @@ export default function ReportsView() {
             <HourlyDensityTab hourlyDensity={hourlyDensity} />
           )}
           {activeTab === "waiters" && canViewStaffPerf && (
-            <WaitersTab dailyReport={filteredReport} />
+            <StaffSalesCommissionTab
+              dateBounds={dateBounds}
+              dateLabel={
+                filterDate === "today"
+                  ? "Bugün"
+                  : filterDate === "yesterday"
+                    ? "Dün"
+                    : filterDate === "week"
+                      ? "Son 7 Gün"
+                      : filterDate === "month"
+                        ? "Son 30 Gün"
+                        : filterDate === "custom"
+                          ? `${customStartDate || "-"} / ${customEndDate || "-"}`
+                          : "Tümü"
+              }
+              canViewFinancial={canViewFinancial}
+              canManageSettings={canManageSettings}
+              restaurantName={settings.name || "Restoran"}
+            />
           )}
           {activeTab === "history" && (
             <HistoryTab closedTables={filteredClosedTables} cancelledItems={filteredCancelledItems} ledgerCustomers={ledgerCustomers} />

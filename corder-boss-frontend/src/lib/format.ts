@@ -252,6 +252,14 @@ export function normalizeBossOverview(ov: BossOverviewResponse): BossOverviewRes
     waiterPerformance: (ov.waiterPerformance ?? []).map((w) => ({
       ...w,
       waiterName: formatTitleCase(w.waiterName),
+      branchName: w.branchName ? formatTitleCase(w.branchName) : w.branchName,
+      productsSold: Array.isArray(w.productsSold)
+        ? w.productsSold.map((p) => ({
+            ...p,
+            productName: formatTitleCase(p.productName),
+            categoryName: formatTitleCase(p.categoryName),
+          }))
+        : w.productsSold,
     })),
     shiftSummaries: (ov.shiftSummaries ?? []).map((s) => ({
       ...s,

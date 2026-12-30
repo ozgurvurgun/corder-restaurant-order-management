@@ -59,6 +59,8 @@ export default function ProductManagement() {
   const [productCalories, setProductCalories] = useState("")
   const [productAllergens, setProductAllergens] = useState<string[]>([])
   const [productImage, setProductImage] = useState("")
+  const [productCommissionRate, setProductCommissionRate] = useState("")
+  const [productCommissionFixed, setProductCommissionFixed] = useState("")
   const [productShowInMenu, setProductShowInMenu] = useState(true)
   const [catName, setCatName] = useState("")
   const orderedCategories = useMemo(() => orderedCategoryList(categories), [categories])
@@ -84,6 +86,8 @@ export default function ProductManagement() {
   const [editCalories, setEditCalories] = useState("")
   const [editAllergens, setEditAllergens] = useState<string[]>([])
   const [editImage, setEditImage] = useState("")
+  const [editCommissionRate, setEditCommissionRate] = useState("")
+  const [editCommissionFixed, setEditCommissionFixed] = useState("")
   const [editShowInMenu, setEditShowInMenu] = useState(true)
 
   const catProducts = useMemo(() => {
@@ -120,8 +124,12 @@ export default function ProductManagement() {
       description: productDesc.trim() || undefined,
       calories: calVal != null && Number.isFinite(calVal) && calVal > 0 ? calVal : null,
       allergens: productAllergens.length > 0 ? productAllergens : undefined,
+      commissionRate:
+        productCommissionRate.trim() !== "" ? Number(productCommissionRate) : null,
+      commissionFixed:
+        productCommissionFixed.trim() !== "" ? Number(productCommissionFixed) : null,
       image: productImage || undefined,
-    }); setProductName(""); setProductPrice(""); setProductDesc(""); setProductCalories(""); setProductAllergens([]); setProductImage(""); setProductShowInMenu(true); setShowAddProduct(false)
+    }); setProductName(""); setProductPrice(""); setProductDesc(""); setProductCalories(""); setProductAllergens([]); setProductCommissionRate(""); setProductCommissionFixed(""); setProductImage(""); setProductShowInMenu(true); setShowAddProduct(false)
   }
 
   const handleAddCategory = () => {
@@ -130,7 +138,7 @@ export default function ProductManagement() {
   }
 
   const openEditModal = (product: PanelProduct) => {
-    setEditingProduct(product); setEditName(product.name); setEditCategoryId(product.categoryId); setEditPrice(product.price.toString()); setEditCostPrice(product.costPrice != null ? product.costPrice.toString() : ""); setEditDesc(product.description || ""); setEditCalories(product.calories != null && product.calories > 0 ? String(product.calories) : ""); setEditAllergens(product.allergens ?? []); setEditImage(product.image || ""); setEditShowInMenu(product.showInMenu !== false)
+    setEditingProduct(product); setEditName(product.name); setEditCategoryId(product.categoryId); setEditPrice(product.price.toString()); setEditCostPrice(product.costPrice != null ? product.costPrice.toString() : ""); setEditDesc(product.description || ""); setEditCalories(product.calories != null && product.calories > 0 ? String(product.calories) : ""); setEditAllergens(product.allergens ?? []); setEditCommissionRate(product.commissionRate != null ? String(product.commissionRate) : ""); setEditCommissionFixed(product.commissionFixed != null ? String(product.commissionFixed) : ""); setEditImage(product.image || ""); setEditShowInMenu(product.showInMenu !== false)
   }
 
   const handleUpdateProduct = () => {
@@ -157,6 +165,10 @@ export default function ProductManagement() {
       description: editDesc.trim(),
       calories: parsedCalories != null && Number.isFinite(parsedCalories) && parsedCalories > 0 ? parsedCalories : null,
       allergens: editAllergens,
+      commissionRate:
+        editCommissionRate.trim() !== "" ? Number(editCommissionRate) : null,
+      commissionFixed:
+        editCommissionFixed.trim() !== "" ? Number(editCommissionFixed) : null,
       image: editImage,
       showInMenu: editShowInMenu,
     }); setEditingProduct(null)
@@ -284,7 +296,7 @@ export default function ProductManagement() {
             {canManageProducts && (
               <button
                 onClick={() => {
-                  setShowAddProduct(true); setProductName(""); setProductPrice(""); setProductDesc(""); setProductCalories(""); setProductAllergens([]); setProductImage("")
+                  setShowAddProduct(true); setProductName(""); setProductPrice(""); setProductDesc(""); setProductCalories(""); setProductAllergens([]); setProductCommissionRate(""); setProductCommissionFixed(""); setProductImage("")
                 }}
                 className="h-[30px] px-3 flex items-center gap-1.5 bg-[#e63462] text-white rounded-lg text-[12px] font-medium hover:bg-[#d42d56] transition-colors whitespace-nowrap"
               >
@@ -309,6 +321,10 @@ export default function ProductManagement() {
               setProductAllergens={setProductAllergens}
               productImage={productImage}
               setProductImage={setProductImage}
+              productCommissionRate={productCommissionRate}
+              setProductCommissionRate={setProductCommissionRate}
+              productCommissionFixed={productCommissionFixed}
+              setProductCommissionFixed={setProductCommissionFixed}
               productShowInMenu={productShowInMenu}
               setProductShowInMenu={setProductShowInMenu}
               onUpload={token ? handleUpload : undefined}
@@ -375,6 +391,15 @@ export default function ProductManagement() {
                                 Alerjen: {product.allergens.join(", ")}
                               </span>
                             )}
+                            {product.commissionFixed != null && product.commissionFixed > 0 ? (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
+                                Prim: ₺{formatCurrency(product.commissionFixed)}/ad
+                              </span>
+                            ) : product.commissionRate != null ? (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
+                                Prim: %{product.commissionRate}
+                              </span>
+                            ) : null}
                           </div>
                           {product.description && (
                             <p className="text-[11px] text-[#86868b] mt-0.5 line-clamp-1">
@@ -456,6 +481,10 @@ export default function ProductManagement() {
           setEditAllergens={setEditAllergens}
           editImage={editImage}
           setEditImage={setEditImage}
+          editCommissionRate={editCommissionRate}
+          setEditCommissionRate={setEditCommissionRate}
+          editCommissionFixed={editCommissionFixed}
+          setEditCommissionFixed={setEditCommissionFixed}
           editShowInMenu={editShowInMenu}
           setEditShowInMenu={setEditShowInMenu}
           canEditDetails={canManageProducts}

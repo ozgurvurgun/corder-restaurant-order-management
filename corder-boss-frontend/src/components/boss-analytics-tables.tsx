@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { Fragment, useMemo, useState } from "react"
 import type {
   CategoryBreakdownDto,
   ShiftSummaryDto,
@@ -35,6 +35,7 @@ export function BossAnalyticsSections({
 }: BossAnalyticsSectionsProps) {
   const [waiterPage, setWaiterPage] = useState(1)
   const waiterPageSize = 5
+  const [expandedWaiter, setExpandedWaiter] = useState<string | null>(null)
   const [shiftPage, setShiftPage] = useState(1)
   const shiftPageSize = 6
   const [expandedShiftId, setExpandedShiftId] = useState<string | null>(null)
@@ -173,31 +174,72 @@ export function BossAnalyticsSections({
                 <thead>
                   <tr className="border-b border-[#e5e5ea] text-[11px] font-semibold text-[#86868b]">
                     <th className="pb-2 pr-3">Personel</th>
-                    <th className="pb-2 px-3 text-right">Adisyon Adedi</th>
-                    <th className="pb-2 px-3 text-right">Ciro Katkısı</th>
-                    <th className="pb-2 px-3 text-right">Ort. Adisyon</th>
+                    <th className="pb-2 px-3 text-right">Sipariş / Ürün</th>
+                    <th className="pb-2 px-3 text-right">Net Satış</th>
+                    <th className="pb-2 px-3 text-right">Prim Hakedişi</th>
                     <th className="pb-2 px-3 text-right">İptal Adedi</th>
                     <th className="pb-2 pl-3 text-right">İptal Tutarı</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f0f0f0]">
                   {pagedWaiters.map((w) => {
-                    const aov = w.ordersCount > 0 ? w.revenue / w.ordersCount : 0
+                    const rowKey = `${w.staffId || w.waiterName}-${w.branchName || ""}`
+                    const isExp = expandedWaiter === rowKey
+                    const prods = w.productsSold ?? []
                     return (
-                      <tr key={w.waiterName} className="hover:bg-[#f9f9fb]">
-                        <td className="py-2.5 pr-3 font-semibold text-[#1d1d1f]">{w.waiterName}</td>
-                        <td className="py-2.5 px-3 text-right tabular-nums">{w.ordersCount}</td>
-                        <td className="py-2.5 px-3 text-right font-semibold text-[#34c759] tabular-nums">
-                          ₺{formatMoney(w.revenue)}
-                        </td>
-                        <td className="py-2.5 px-3 text-right tabular-nums">₺{formatMoney(aov)}</td>
-                        <td className="py-2.5 px-3 text-right font-medium text-red-600 tabular-nums">
-                          {w.cancelledCount}
-                        </td>
-                        <td className="py-2.5 pl-3 text-right font-semibold text-red-600 tabular-nums">
-                          ₺{formatMoney(w.cancelledAmount)}
-                        </td>
-                      </tr>
+                      <Fragment key={rowKey}>
+                        <tr
+                          onClick={() => setExpandedWaiter(isExp ? null : rowKey)}
+                          className="hover:bg-[#f9f9fb] cursor-pointer"
+                        >
+                          <td className="py-2.5 pr-3 font-semibold text-[#1d1d1f]">
+                            <div>{w.waiterName}</div>
+                            {prods.length > 0 && (
+                              <span className="text-[10.5px] font-normal text-[#86868b]">
+                                {prods.length} çeşit ürün (detay için tıkla)
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3 text-right tabular-nums">
+                            {w.ordersCount} sip. · {w.itemsSoldCount ?? 0} ad
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-semibold text-[#1d1d1f] tabular-nums">
+                            ₺{formatMoney(w.revenue)}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-bold text-[#34c759] tabular-nums">
+                            ₺{formatMoney(w.commissionTotal ?? 0)}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-medium text-red-600 tabular-nums">
+                            {w.cancelledCount}
+                          </td>
+                          <td className="py-2.5 pl-3 text-right font-semibold text-red-600 tabular-nums">
+                            ₺{formatMoney(w.cancelledAmount)}
+                          </td>
+                        </tr>
+                        {isExp && prods.length > 0 && (
+                          <tr className="bg-[#f9f9fb]">
+                            <td colSpan={6} className="px-3 py-2.5">
+                              <div className="flex flex-wrap gap-1.5">
+                                {prods.slice(0, 12).map((p) => (
+                                  <span
+                                    key={p.productId || p.productName}
+                                    className="rounded-lg border border-[#e5e5ea] bg-white px-2.5 py-1 text-[11px]"
+                                  >
+                                    <strong className="text-[#1d1d1f]">{p.productName}</strong>{" "}
+                                    <span className="text-[#86868b]">x{p.quantity}</span>{" "}
+                                    <span className="font-semibold text-[#1d1d1f]">
+                                      · ₺{formatMoney(p.netSales)}
+                                    </span>{" "}
+                                    <span className="font-bold text-emerald-600">
+                                      (Prim: ₺{formatMoney(p.commissionAmount)})
+                                    </span>
+                                  </span>
+                                ))}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
                     )
                   })}
                 </tbody>

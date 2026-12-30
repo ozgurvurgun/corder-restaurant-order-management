@@ -40,6 +40,7 @@ import {
   technicalApi,
   notificationsApi,
   securityApi,
+  reportsApi,
 } from "./api/system.api"
 
 export const api = {
@@ -63,5 +64,6 @@ export const api = {
   },
   notifications: notificationsApi,
   security: securityApi,
+  reports: reportsApi,
   openAccounts: openAccountsApi,
 }

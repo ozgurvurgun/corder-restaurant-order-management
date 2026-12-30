@@ -38,6 +38,8 @@ interface StaffUserModalProps {
     shiftStartTime?: string | null
     shiftEndTime?: string | null
     shiftCutoffOffsetMinutes?: number
+    commissionEnabled?: boolean
+    commissionRate?: number
   }) => Promise<void>
 }
 
@@ -102,6 +104,12 @@ export function StaffUserModal({
   )
   const [shiftCutoffOffsetMinutes, setShiftCutoffOffsetMinutes] = useState<number>(
     Number(editingUser?.shiftCutoffOffsetMinutes ?? -30)
+  )
+  const [commissionEnabled, setCommissionEnabled] = useState<boolean>(
+    editingUser ? editingUser.commissionEnabled !== false : true
+  )
+  const [commissionRate, setCommissionRate] = useState<string>(
+    editingUser?.commissionRate != null ? String(editingUser.commissionRate) : "0"
   )
   const [showCustomPerms, setShowCustomPerms] = useState(
     Boolean(
@@ -221,6 +229,11 @@ export function StaffUserModal({
       shiftStartTime: shiftRestrictionEnabled ? shiftStartTime : null,
       shiftEndTime: shiftRestrictionEnabled ? shiftEndTime : null,
       shiftCutoffOffsetMinutes: shiftRestrictionEnabled ? shiftCutoffOffsetMinutes : 0,
+      commissionEnabled,
+      commissionRate:
+        Number.isFinite(Number(commissionRate)) && Number(commissionRate) >= 0
+          ? Math.min(100, Number(Number(commissionRate).toFixed(2)))
+          : 0,
     })
   }
 
@@ -395,6 +408,44 @@ export function StaffUserModal({
               onChangeCutoffOffsetMinutes={setShiftCutoffOffsetMinutes}
             />
           )}
+
+          <div className="rounded-2xl border border-[#e5e5ea] bg-[#f9f9fb] p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-[13px] font-semibold text-[#1d1d1f]">Satış Primi (Komisyon) Hakedişi</p>
+              <p className="text-[11px] text-[#86868b]">
+                Personelin sattığı ürünlerden kazanacağı genel prim oranını (%) belirleyin.
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              {commissionEnabled && (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] font-semibold text-[#86868b]">Oran %</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.5"
+                    value={commissionRate}
+                    onChange={(e) => setCommissionRate(e.target.value)}
+                    className="h-9 w-20 rounded-xl border border-[#d1d1d6] bg-white px-2.5 text-[13px] font-semibold text-[#1d1d1f]"
+                  />
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => setCommissionEnabled((v) => !v)}
+                className={`h-6 w-11 flex-shrink-0 rounded-full p-0.5 transition-colors ${
+                  commissionEnabled ? "bg-[#e63462]" : "bg-[#d1d1d6]"
+                }`}
+              >
+                <div
+                  className={`h-5 w-5 rounded-full bg-white transition-transform ${
+                    commissionEnabled ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
 
           <StaffPermissionOverrides
             catalog={catalog}

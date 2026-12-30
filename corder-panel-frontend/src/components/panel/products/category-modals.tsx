@@ -359,6 +359,63 @@ export function CategorySettingsModal(props: {
                 ))}
             </CustomSelect>
           </div>
+
+          <div className="mt-4">
+            <label className="block text-[11px] font-medium text-[#86868b] mb-1.5">
+              Kategori Prim Oranı (%, opsiyonel)
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min={0}
+                max={100}
+                step="0.5"
+                value={
+                  editingCatSettings.commissionRate != null
+                    ? String(editingCatSettings.commissionRate)
+                    : ""
+                }
+                onChange={(e) => {
+                  const raw = e.target.value.trim()
+                  const nextVal =
+                    raw === ""
+                      ? null
+                      : Math.max(0, Math.min(100, Number(raw) || 0))
+                  setEditingCatSettings({
+                    ...editingCatSettings,
+                    commissionRate: nextVal,
+                  })
+                }}
+                onBlur={() => {
+                  updateCategory(editingCatSettings.id, {
+                    commissionRate: editingCatSettings.commissionRate ?? null,
+                  })
+                }}
+                placeholder="Boş = Personel kendi oranı"
+                className="flex-1 h-[38px] px-3 text-[13px] bg-[#f5f5f7] rounded-xl border border-transparent focus:border-[#e63462]/50 focus:outline-none"
+              />
+              {editingCatSettings.commissionRate != null && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingCatSettings({
+                      ...editingCatSettings,
+                      commissionRate: null,
+                    })
+                    updateCategory(editingCatSettings.id, {
+                      commissionRate: null,
+                    })
+                  }}
+                  className="h-[38px] px-3 text-[11px] font-medium text-[#86868b] rounded-xl bg-[#f5f5f7] hover:bg-[#e8e8ed]"
+                >
+                  Sıfırla
+                </button>
+              )}
+            </div>
+            <p className="text-[10.5px] text-[#86868b] mt-1">
+              Bu kategorideki ürünlere özel prim girilmemişse burada belirlenen % oranı geçerli olur.
+            </p>
+          </div>
         </div>
         <div className="px-5 py-4 border-t border-[#e8e8ed]">
           <button

@@ -9,11 +9,13 @@ import { StaffUsersTab } from "@/components/staff-users-tab"
 import { AnalyticsAuditTab } from "@/components/analytics-audit-tab"
 import { OperationsCatalogTab } from "@/components/operations-catalog-tab"
 import { SecurityFraudTab } from "@/components/security-fraud-tab"
+import { StaffSalesCommissionPanel } from "@/components/staff-sales-commission-panel"
 import { CustomSelect } from "@/components/ui/custom-inputs"
 import { ConfirmDialogProvider } from "@/components/ui/confirm-dialog"
 import { SystemUpdateModal } from "@/components/system-update-modal"
 import {
   AlertTriangle,
+  Award,
   Home,
   RefreshCw,
   ShieldCheck,
@@ -51,6 +53,7 @@ const NAV_GROUPS: Array<{
     label: "Operasyon & Güvenlik",
     items: [
       { id: "operations", label: "Canlı Operasyon", mobileLabel: "Operasyon", icon: Utensils },
+      { id: "staff-sales", label: "Personel Satış & Prim", mobileLabel: "Prim", icon: Award },
       { id: "security", label: "Güvenlik & Kaçak Tespiti", mobileLabel: "Güvenlik", icon: ShieldAlert },
       { id: "analytics", label: "Raporlar & Denetim", mobileLabel: "Analiz", icon: BarChart3 },
     ],
@@ -244,6 +247,7 @@ function BossShell() {
           {activeTab === "dashboard" && <DashboardView onNavigate={setActiveTab} />}
           {activeTab === "permissions" && <RolesPermissionsTab />}
           {activeTab === "staff" && <StaffUsersTab />}
+          {activeTab === "staff-sales" && <StaffSalesCommissionPanel />}
           {activeTab === "analytics" && <AnalyticsAuditTab />}
           {activeTab === "operations" && <OperationsCatalogTab />}
           {activeTab === "security" && <SecurityFraudTab />}

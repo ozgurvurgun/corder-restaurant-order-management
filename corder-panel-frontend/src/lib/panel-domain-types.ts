@@ -205,6 +205,7 @@ export interface RestaurantSettings {
   autoCloseShiftEnabled?: boolean
   autoCloseShiftTime?: string
   voiceAnnouncementEnabled?: boolean
+  commissionBasis?: "net" | "gross"
   fontSize?: "small" | "medium" | "large"
   tableCardSize?: "compact" | "normal" | "large"
   showProductImages?: boolean

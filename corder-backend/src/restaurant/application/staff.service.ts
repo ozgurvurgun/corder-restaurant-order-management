@@ -49,6 +49,7 @@ export interface StaffPublicDto {
   maxDiscountPercentOverride: number | null; maxDiscountAmountOverride: number | null;
   shiftRestrictionEnabled: boolean; shiftStartTime: string | null; shiftEndTime: string | null;
   shiftCutoffOffsetMinutes: number; effectiveShiftEndTime: string | null;
+  commissionEnabled: boolean; commissionRate: number;
   createdAt: string;
 }
 
@@ -106,6 +107,8 @@ export class StaffService {
       shiftStartTime: s.shiftStartTime ?? null, shiftEndTime: s.shiftEndTime ?? null,
       shiftCutoffOffsetMinutes: Number(s.shiftCutoffOffsetMinutes ?? 0),
       effectiveShiftEndTime: shiftEval.effectiveEndTime,
+      commissionEnabled: s.commissionEnabled !== false,
+      commissionRate: Number(s.commissionRate ?? 0),
       createdAt: s.createdAt.toISOString(),
     };
   }
@@ -208,6 +211,11 @@ export class StaffService {
       shiftEndTime: dto.shiftEndTime?.trim() || null,
       shiftCutoffOffsetMinutes:
         dto.shiftCutoffOffsetMinutes != null ? Math.round(Number(dto.shiftCutoffOffsetMinutes) || 0) : 0,
+      commissionEnabled: dto.commissionEnabled !== undefined ? Boolean(dto.commissionEnabled) : true,
+      commissionRate:
+        dto.commissionRate != null && Number.isFinite(Number(dto.commissionRate))
+          ? Number(Math.max(0, Math.min(100, Number(dto.commissionRate))).toFixed(2))
+          : 0,
     });
     const saved = await this.staffRepo.save(staff);
     return this.toPublicDto(saved);
@@ -328,6 +336,14 @@ export class StaffService {
     if (dto.shiftCutoffOffsetMinutes !== undefined) {
       staff.shiftCutoffOffsetMinutes =
         dto.shiftCutoffOffsetMinutes != null ? Math.round(Number(dto.shiftCutoffOffsetMinutes) || 0) : 0;
+    }
+    if (dto.commissionEnabled !== undefined) {
+      staff.commissionEnabled = Boolean(dto.commissionEnabled);
+    }
+    if (dto.commissionRate !== undefined && Number.isFinite(Number(dto.commissionRate))) {
+      staff.commissionRate = Number(
+        Math.max(0, Math.min(100, Number(dto.commissionRate))).toFixed(2),
+      );
     }
 
     if (staff.canAccessPanel && (!staff.email || !staff.passwordHash)) {

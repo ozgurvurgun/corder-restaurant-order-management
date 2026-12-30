@@ -10,6 +10,7 @@ import {
 } from 'typeorm';
 import { RestaurantEntity } from '../../platform/domain/restaurant.entity';
 import { ProductEntity } from './product.entity';
+import { numericColumnTransformer } from '../../common/database/numeric-column.transformer';
 
 @Entity('categories')
 @Index(['restaurantId'])
@@ -61,6 +62,17 @@ export class CategoryEntity {
 
   @Column({ default: 0 })
   order: number;
+
+  @Column({
+    name: 'commission_rate',
+    type: 'numeric',
+    precision: 5,
+    scale: 2,
+    nullable: true,
+    default: null,
+    transformer: numericColumnTransformer,
+  })
+  commissionRate: number | null;
 
   @OneToMany(() => ProductEntity, (p) => p.category)
   products: ProductEntity[];

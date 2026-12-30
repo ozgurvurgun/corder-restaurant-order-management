@@ -8,6 +8,7 @@ import {
   Index,
 } from 'typeorm';
 import { RestaurantEntity } from '../../platform/domain/restaurant.entity';
+import { numericColumnTransformer } from '../../common/database/numeric-column.transformer';
 
 export const STAFF_ROLES = [
   'branch_manager',
@@ -98,6 +99,19 @@ export class RestaurantStaffEntity {
 
   @Column({ name: 'shift_cutoff_offset_minutes', type: 'integer', default: 0 })
   shiftCutoffOffsetMinutes: number;
+
+  @Column({ name: 'commission_enabled', type: 'boolean', default: true })
+  commissionEnabled: boolean;
+
+  @Column({
+    name: 'commission_rate',
+    type: 'numeric',
+    precision: 5,
+    scale: 2,
+    default: 0,
+    transformer: numericColumnTransformer,
+  })
+  commissionRate: number;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

@@ -67,6 +67,8 @@ export function StaffAccountModal({
   const [formShiftStartTime, setFormShiftStartTime] = useState("09:00")
   const [formShiftEndTime, setFormShiftEndTime] = useState("21:00")
   const [formShiftCutoffOffset, setFormShiftCutoffOffset] = useState<number>(-30)
+  const [formCommissionEnabled, setFormCommissionEnabled] = useState(true)
+  const [formCommissionRate, setFormCommissionRate] = useState<string>("0")
 
   useEffect(() => {
     if (!editingUser) {
@@ -77,6 +79,7 @@ export function StaffAccountModal({
       setFormMaxPctOverride(""); setFormMaxAmtOverride("")
       setFormShiftRestrictionEnabled(false)
       setFormShiftStartTime("09:00"); setFormShiftEndTime("21:00"); setFormShiftCutoffOffset(-30)
+      setFormCommissionEnabled(true); setFormCommissionRate("0")
       return
     }
     setFormName(editingUser.name)
@@ -98,6 +101,10 @@ export function StaffAccountModal({
     setFormShiftStartTime(editingUser.shiftStartTime || "09:00")
     setFormShiftEndTime(editingUser.shiftEndTime || "21:00")
     setFormShiftCutoffOffset(Number(editingUser.shiftCutoffOffsetMinutes ?? -30))
+    setFormCommissionEnabled(editingUser.commissionEnabled !== false)
+    setFormCommissionRate(
+      editingUser.commissionRate != null ? String(editingUser.commissionRate) : "0"
+    )
     setShowStaffPermOverrides(
       (editingUser.grantedPermissions?.length ?? 0) > 0 ||
         (editingUser.revokedPermissions?.length ?? 0) > 0 ||
@@ -163,6 +170,12 @@ export function StaffAccountModal({
       return
     }
 
+    const parsedCommissionRate = Number(formCommissionRate)
+    const safeCommissionRate =
+      Number.isFinite(parsedCommissionRate) && parsedCommissionRate >= 0
+        ? Math.min(100, Number(parsedCommissionRate.toFixed(2)))
+        : 0
+
     if (editingUser) {
       onUpdateUser(editingUser.id, {
         name: formName.trim(),
@@ -181,6 +194,8 @@ export function StaffAccountModal({
         shiftStartTime: formShiftRestrictionEnabled ? formShiftStartTime : null,
         shiftEndTime: formShiftRestrictionEnabled ? formShiftEndTime : null,
         shiftCutoffOffsetMinutes: formShiftRestrictionEnabled ? formShiftCutoffOffset : 0,
+        commissionEnabled: formCommissionEnabled,
+        commissionRate: safeCommissionRate,
       })
       onClose()
       return
@@ -203,6 +218,8 @@ export function StaffAccountModal({
       shiftStartTime: formShiftRestrictionEnabled ? formShiftStartTime : null,
       shiftEndTime: formShiftRestrictionEnabled ? formShiftEndTime : null,
       shiftCutoffOffsetMinutes: formShiftRestrictionEnabled ? formShiftCutoffOffset : 0,
+      commissionEnabled: formCommissionEnabled,
+      commissionRate: safeCommissionRate,
       active: true,
     })
     onClose()
@@ -380,6 +397,40 @@ export function StaffAccountModal({
             onChangeCutoffOffsetMinutes={setFormShiftCutoffOffset}
           />
         )}
+
+        <div className="sm:col-span-2 rounded-xl border border-[#e5e5ea] bg-[#f9f9fb] p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <label className="flex items-center gap-2 text-[12px] font-semibold text-[#1d1d1f] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formCommissionEnabled}
+                onChange={(e) => setFormCommissionEnabled(e.target.checked)}
+                className="accent-[#e63462]"
+              />
+              Satış Primi (Komisyon) Hakedişi Aktif
+            </label>
+            <p className="text-[11px] text-[#86868b] mt-0.5">
+              Açık olduğunda personel sattığı ürünlerden genel oranı veya ürün/kategori bazlı özel prim kuralı kadar prim kazanır.
+            </p>
+          </div>
+          {formCommissionEnabled && (
+            <div className="flex items-center gap-2">
+              <label className="text-[11px] font-semibold text-[#86868b] whitespace-nowrap">
+                Genel Prim Oranı (%)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                step="0.5"
+                value={formCommissionRate}
+                onChange={(e) => setFormCommissionRate(e.target.value)}
+                placeholder="0"
+                className="w-24 h-[34px] px-2.5 text-[13px] font-semibold bg-white rounded-lg border border-[#d1d1d6] focus:outline-none focus:border-[#e63462]"
+              />
+            </div>
+          )}
+        </div>
       </div>
 
       {showStaffPermOverrides && catalog && (

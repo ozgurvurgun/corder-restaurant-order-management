@@ -264,6 +264,15 @@ export default function UserManagement() {
                                 {user.limits?.maxDiscountPercent ?? 0} iskonto
                               </span>
                             )}
+                            {user.commissionEnabled === false ? (
+                              <span className="rounded bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-600">
+                                Prim Kapalı
+                              </span>
+                            ) : Number(user.commissionRate ?? 0) > 0 ? (
+                              <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                Prim: %{Number(user.commissionRate)}
+                              </span>
+                            ) : null}
                             {hasCustomOverrides && (
                               <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
                                 Özel Yetki

@@ -92,4 +92,14 @@ export class CreateStaffDto {
   @Min(-720)
   @Max(720)
   shiftCutoffOffsetMinutes?: number | null;
+
+  @IsOptional()
+  @IsBoolean()
+  commissionEnabled?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  commissionRate?: number;
 }

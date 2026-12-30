@@ -138,6 +138,109 @@ function ProductNutritionAllergensFields(props: {
   )
 }
 
+function ProductCommissionFields(props: {
+  commissionRate: string
+  setCommissionRate: (v: string) => void
+  commissionFixed: string
+  setCommissionFixed: (v: string) => void
+  compact?: boolean
+}) {
+  const { commissionRate, setCommissionRate, commissionFixed, setCommissionFixed, compact } = props
+  const mode: "default" | "rate" | "fixed" =
+    commissionFixed.trim() !== ""
+      ? "fixed"
+      : commissionRate.trim() !== ""
+        ? "rate"
+        : "default"
+
+  return (
+    <div className={compact ? "mt-2.5 rounded-xl border border-[#d1d1d6]/60 bg-[#f9f9fb] p-2.5" : "rounded-xl border border-[#d1d1d6]/60 bg-[#f9f9fb] p-3"}>
+      <label className="block text-[11px] font-semibold text-[#1d1d1f] mb-1.5">
+        Ürün Satış Primi Kuralı (opsiyonel)
+      </label>
+      <div className="grid grid-cols-3 gap-1.5 mb-2">
+        <button
+          type="button"
+          onClick={() => {
+            setCommissionRate("")
+            setCommissionFixed("")
+          }}
+          className={`h-[30px] rounded-lg text-[11px] font-medium border transition-colors ${
+            mode === "default"
+              ? "bg-[#e63462] text-white border-[#e63462]"
+              : "bg-white text-[#636366] border-[#d1d1d6]/70 hover:bg-[#f5f5f7]"
+          }`}
+        >
+          Varsayılan
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setCommissionFixed("")
+            if (commissionRate.trim() === "") setCommissionRate("5")
+          }}
+          className={`h-[30px] rounded-lg text-[11px] font-medium border transition-colors ${
+            mode === "rate"
+              ? "bg-[#e63462] text-white border-[#e63462]"
+              : "bg-white text-[#636366] border-[#d1d1d6]/70 hover:bg-[#f5f5f7]"
+          }`}
+        >
+          Özel Yüzde (%)
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setCommissionRate("")
+            if (commissionFixed.trim() === "") setCommissionFixed("10")
+          }}
+          className={`h-[30px] rounded-lg text-[11px] font-medium border transition-colors ${
+            mode === "fixed"
+              ? "bg-[#e63462] text-white border-[#e63462]"
+              : "bg-white text-[#636366] border-[#d1d1d6]/70 hover:bg-[#f5f5f7]"
+          }`}
+        >
+          Adet Başı (₺)
+        </button>
+      </div>
+      {mode === "rate" && (
+        <div className="flex items-center gap-2">
+          <input
+            type="number"
+            min={0}
+            max={100}
+            step="0.5"
+            value={commissionRate}
+            onChange={(e) => setCommissionRate(e.target.value)}
+            placeholder="Örn: 10"
+            className="w-28 h-[32px] px-2.5 text-[12px] bg-white rounded-lg border border-[#d1d1d6]/70 focus:outline-none focus:border-[#e63462]"
+          />
+          <span className="text-[11px] text-[#86868b]">% prim (kategori ve personel oranını ezer)</span>
+        </div>
+      )}
+      {mode === "fixed" && (
+        <div className="flex items-center gap-2">
+          <input
+            type="number"
+            min={0}
+            max={100000}
+            step="0.5"
+            value={commissionFixed}
+            onChange={(e) => setCommissionFixed(e.target.value)}
+            placeholder="Örn: 25"
+            className="w-28 h-[32px] px-2.5 text-[12px] bg-white rounded-lg border border-[#d1d1d6]/70 focus:outline-none focus:border-[#e63462]"
+          />
+          <span className="text-[11px] text-[#86868b]">₺ sabit prim / satılan adet</span>
+        </div>
+      )}
+      {mode === "default" && (
+        <p className="text-[10.5px] text-[#86868b]">
+          Kategori prim oranı varsa o, yoksa personelin kendi genel prim oranı uygulanır.
+        </p>
+      )}
+    </div>
+  )
+}
+
 export function AddProductInlineForm(props: {
   productName: string
   setProductName: (v: string) => void
@@ -151,6 +254,10 @@ export function AddProductInlineForm(props: {
   setProductAllergens: (v: string[]) => void
   productImage: string
   setProductImage: (v: string) => void
+  productCommissionRate?: string
+  setProductCommissionRate?: (v: string) => void
+  productCommissionFixed?: string
+  setProductCommissionFixed?: (v: string) => void
   productShowInMenu?: boolean
   setProductShowInMenu?: (v: boolean) => void
   onUpload?: (file: File) => Promise<string>
@@ -161,6 +268,8 @@ export function AddProductInlineForm(props: {
     productName, setProductName, productPrice, setProductPrice,
     productDesc, setProductDesc, productCalories, setProductCalories,
     productAllergens, setProductAllergens, productImage, setProductImage,
+    productCommissionRate = "", setProductCommissionRate,
+    productCommissionFixed = "", setProductCommissionFixed,
     productShowInMenu = true, setProductShowInMenu,
     onUpload, onClose, onSubmit,
   } = props
@@ -209,6 +318,15 @@ export function AddProductInlineForm(props: {
         setAllergens={setProductAllergens}
         compact
       />
+      {setProductCommissionRate && setProductCommissionFixed && (
+        <ProductCommissionFields
+          commissionRate={productCommissionRate}
+          setCommissionRate={setProductCommissionRate}
+          commissionFixed={productCommissionFixed}
+          setCommissionFixed={setProductCommissionFixed}
+          compact
+        />
+      )}
       <div className="mt-3">
         <ImageUpload
           value={productImage}
@@ -270,6 +388,10 @@ export function EditProductModal(props: {
   setEditAllergens: (v: string[]) => void
   editImage: string
   setEditImage: (v: string) => void
+  editCommissionRate?: string
+  setEditCommissionRate?: (v: string) => void
+  editCommissionFixed?: string
+  setEditCommissionFixed?: (v: string) => void
   editShowInMenu?: boolean
   setEditShowInMenu?: (v: boolean) => void
   canEditDetails?: boolean
@@ -283,6 +405,8 @@ export function EditProductModal(props: {
     editPrice, setEditPrice, editCostPrice, setEditCostPrice,
     editDesc, setEditDesc, editCalories, setEditCalories,
     editAllergens, setEditAllergens, editImage, setEditImage,
+    editCommissionRate = "", setEditCommissionRate,
+    editCommissionFixed = "", setEditCommissionFixed,
     editShowInMenu = true, setEditShowInMenu,
     canEditDetails = true, canChangePrice = true, onUpload, onClose, onSave,
   } = props
@@ -383,6 +507,14 @@ export function EditProductModal(props: {
                 allergens={editAllergens}
                 setAllergens={setEditAllergens}
               />
+              {setEditCommissionRate && setEditCommissionFixed && (
+                <ProductCommissionFields
+                  commissionRate={editCommissionRate}
+                  setCommissionRate={setEditCommissionRate}
+                  commissionFixed={editCommissionFixed}
+                  setCommissionFixed={setEditCommissionFixed}
+                />
+              )}
               {setEditShowInMenu && (
                 <label className="flex items-center justify-between rounded-xl border border-[#d1d1d6]/60 bg-[#f5f5f7] px-3.5 py-2.5 cursor-pointer select-none">
                   <div>

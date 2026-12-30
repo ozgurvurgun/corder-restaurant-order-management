@@ -20,6 +20,7 @@ const TAB_TITLES: Record<BossTabId, string> = {
   dashboard: "Ana Sayfa",
   permissions: "Rol & Yetki Yönetimi",
   staff: "Kullanıcılar & Şube Yöneticileri",
+  "staff-sales": "Personel Satış & Prim",
   analytics: "Analiz & Denetim Kayıtları",
   operations: "Canlı Operasyon & Menü",
   security: "Güvenlik & Kaçak Tespiti",
@@ -46,7 +47,10 @@ export function BranchSwitcherHeader({ activeTab = "dashboard" }: { activeTab?: 
     logout,
   } = useBossStore()
   const showDateFilter =
-    activeTab === "dashboard" || activeTab === "analytics" || activeTab === "security"
+    activeTab === "dashboard" ||
+    activeTab === "staff-sales" ||
+    activeTab === "analytics" ||
+    activeTab === "security"
   const [openSheet, setOpenSheet] = useState(false)
   const [showNotifs, setShowNotifs] = useState(false)
   const notifRef = useRef<HTMLDivElement>(null)

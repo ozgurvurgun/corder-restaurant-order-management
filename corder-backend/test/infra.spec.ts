@@ -166,10 +166,10 @@ describe('HealthController', () => {
 });
 
 describe('TypeORM DataSource metadata integrity', () => {
-  it('loads all 35 entities and 21 migrations cleanly', async () => {
+  it('loads all 35 entities and 24 migrations cleanly', async () => {
     await (dataSource as unknown as { buildMetadatas(): Promise<void> }).buildMetadatas();
     assert.equal(dataSource.entityMetadatas.length, 35);
-    assert.equal(dataSource.migrations.length, 21);
+    assert.equal(dataSource.migrations.length, 24);
     const migrationNames = dataSource.migrations
       .map((m) => m.name ?? '')
       .sort((a, b) => Number(a.match(/\d+$/)?.[0] ?? 0) - Number(b.match(/\d+$/)?.[0] ?? 0));
@@ -195,10 +195,13 @@ describe('TypeORM DataSource metadata integrity', () => {
       'AddProductShowInMenuAndBackfillCashDescriptions1760000018000',
       'BackfillCashAndLedgerDescriptionsTitleCase1760000019000',
       'AddAutoCloseShiftAndRolloverSchema1760000020000',
+      'AddVoiceAnnouncementEnabledToRestaurants1760000021000',
+      'AddPaymentReminderActiveToRestaurants1760000022000',
+      'AddStaffSalesCommissionSchema1760000023000',
     ]);
   });
 
-  it('executes all 21 migrations up() and down() cleanly against a recording QueryRunner', async () => {
+  it('executes all 24 migrations up() and down() cleanly against a recording QueryRunner', async () => {
     const executedQueries: string[] = [];
     const mockRunner = {
       query: async (sql: string) => {

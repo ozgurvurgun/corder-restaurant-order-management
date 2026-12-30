@@ -150,6 +150,8 @@ export interface StaffApiItemDto {
   shiftEndTime?: string | null
   shiftCutoffOffsetMinutes?: number
   effectiveShiftEndTime?: string | null
+  commissionEnabled?: boolean
+  commissionRate?: number
   limits?: {
     maxDiscountPercent: number
     maxDiscountAmount: number | null
@@ -179,6 +181,8 @@ export const staffApi = {
       shiftStartTime?: string | null
       shiftEndTime?: string | null
       shiftCutoffOffsetMinutes?: number | null
+      commissionEnabled?: boolean
+      commissionRate?: number
     },
   ) =>
     request<StaffApiItemDto>("/restaurant/staff", {
@@ -207,6 +211,8 @@ export const staffApi = {
       shiftStartTime?: string | null
       shiftEndTime?: string | null
       shiftCutoffOffsetMinutes?: number | null
+      commissionEnabled?: boolean
+      commissionRate?: number
     },
   ) =>
     request<StaffApiItemDto>(`/restaurant/staff/${id}`, {
@@ -470,4 +476,90 @@ export const securityApi = {
         body: JSON.stringify(body),
       },
     ),
+}
+
+export type CommissionRuleSource =
+  | "disabled"
+  | "product_fixed"
+  | "product_rate"
+  | "category_rate"
+  | "staff_rate"
+  | "none"
+
+export interface StaffSoldProductBreakdownDto {
+  productId: string | null
+  productName: string
+  categoryId: string | null
+  categoryName: string
+  quantity: number
+  unitPriceAvg: number
+  grossSales: number
+  discountShare: number
+  netSales: number
+  commissionAmount: number
+  ruleSource: CommissionRuleSource
+  ruleValue: number
+}
+
+export interface StaffSoldCategoryBreakdownDto {
+  categoryId: string | null
+  categoryName: string
+  quantity: number
+  grossSales: number
+  netSales: number
+  commissionAmount: number
+}
+
+export interface StaffSalesReportRowDto {
+  staffKey: string
+  staffId: string | null
+  staffName: string
+  role: string | null
+  branchId: string
+  branchName: string
+  commissionEnabled: boolean
+  commissionRate: number
+  ordersCount: number
+  checksCount: number
+  itemsSoldCount: number
+  grossSales: number
+  discountShare: number
+  netSales: number
+  commissionTotal: number
+  cancelledCount: number
+  cancelledAmount: number
+  openOrdersItemsCount: number
+  openOrdersAmount: number
+  productsSold: StaffSoldProductBreakdownDto[]
+  categoriesSold: StaffSoldCategoryBreakdownDto[]
+}
+
+export interface StaffSalesReportResponseDto {
+  commissionBasis: "net" | "gross"
+  summary: {
+    staffCount: number
+    ordersCount: number
+    checksCount: number
+    itemsSoldCount: number
+    totalGrossSales: number
+    totalDiscount: number
+    totalNetSales: number
+    totalCommission: number
+    totalCancelledCount: number
+    totalCancelledAmount: number
+  }
+  staff: StaffSalesReportRowDto[]
+}
+
+export const reportsApi = {
+  staffSales: (token: string, params?: { from?: string; to?: string }) => {
+    const search = new URLSearchParams()
+    if (params?.from) search.set("from", params.from)
+    if (params?.to) search.set("to", params.to)
+    const qs = search.toString()
+    const path = qs
+      ? `/restaurant/reports/staff-sales?${qs}`
+      : "/restaurant/reports/staff-sales"
+    return request<StaffSalesReportResponseDto>(path, { token })
+  },
 }

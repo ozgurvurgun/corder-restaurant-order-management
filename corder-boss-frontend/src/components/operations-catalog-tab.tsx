@@ -43,6 +43,9 @@ export function OperationsCatalogTab() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("ALL")
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null)
   const [priceDraft, setPriceDraft] = useState<string>("")
+  const [editingCommId, setEditingCommId] = useState<string | null>(null)
+  const [commModeDraft, setCommModeDraft] = useState<"default" | "rate" | "fixed">("default")
+  const [commValDraft, setCommValDraft] = useState<string>("")
   const [catalogPage, setCatalogPage] = useState(1)
   const catalogPageSize = 12
 
@@ -115,6 +118,32 @@ export function OperationsCatalogTab() {
       showToast(`${prod.name} fiyatı ₺${formatMoney(nextPrice)} olarak güncellendi`)
     } catch (e) {
       showToast(e instanceof Error ? e.message : "Fiyat güncellenemedi", "error")
+    }
+  }
+
+  const handleSaveCommission = async (prod: CatalogProductDto) => {
+    if (!effectiveBranchId) return
+    const num = Number(commValDraft)
+    const body: { commissionRate: number | null; commissionFixed: number | null } =
+      commModeDraft === "default"
+        ? { commissionRate: null, commissionFixed: null }
+        : commModeDraft === "fixed"
+          ? {
+              commissionRate: null,
+              commissionFixed: Number.isFinite(num) && num >= 0 ? num : 0,
+            }
+          : {
+              commissionRate:
+                Number.isFinite(num) && num >= 0 ? Math.min(100, num) : 0,
+              commissionFixed: null,
+            }
+    try {
+      await bossApi.operations.updateProduct(effectiveBranchId, prod.id, body)
+      setEditingCommId(null)
+      await refreshBranchDetails(effectiveBranchId)
+      showToast(`${prod.name} prim kuralı güncellendi`)
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Prim güncellenemedi", "error")
     }
   }
 
@@ -364,16 +393,83 @@ export function OperationsCatalogTab() {
                           </button>
                         </div>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingPriceId(p.id)
-                            setPriceDraft(String(p.price))
-                          }}
-                          className="mt-0.5 text-[13px] font-semibold text-[#e63462] hover:underline"
-                        >
-                          ₺{formatMoney(p.price)} (Fiyatı Değiştir)
-                        </button>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingPriceId(p.id)
+                              setPriceDraft(String(p.price))
+                            }}
+                            className="text-[13px] font-semibold text-[#e63462] hover:underline"
+                          >
+                            ₺{formatMoney(p.price)} (Fiyatı Değiştir)
+                          </button>
+                          {editingCommId === p.id ? (
+                            <div className="flex flex-wrap items-center gap-1">
+                              <CustomSelect
+                                value={commModeDraft}
+                                onChange={(e) =>
+                                  setCommModeDraft(
+                                    e.target.value as "default" | "rate" | "fixed",
+                                  )
+                                }
+                                className="h-7 rounded-lg border border-[#d1d1d6] bg-[#f5f5f7] px-2 text-[11px] font-medium"
+                              >
+                                <option value="default">Varsayılan</option>
+                                <option value="rate">Yüzde (%)</option>
+                                <option value="fixed">Sabit (₺/ad)</option>
+                              </CustomSelect>
+                              {commModeDraft !== "default" && (
+                                <input
+                                  type="number"
+                                  min={0}
+                                  step="0.5"
+                                  value={commValDraft}
+                                  onChange={(e) => setCommValDraft(e.target.value)}
+                                  className="h-7 w-16 rounded-lg border border-[#e63462] px-1.5 text-[11px] font-bold"
+                                />
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => void handleSaveCommission(p)}
+                                className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#34c759] text-white"
+                              >
+                                <Check className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingCommId(null)}
+                                className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f5f5f7] text-[#86868b]"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingCommId(p.id)
+                                if (p.commissionFixed != null && p.commissionFixed > 0) {
+                                  setCommModeDraft("fixed")
+                                  setCommValDraft(String(p.commissionFixed))
+                                } else if (p.commissionRate != null) {
+                                  setCommModeDraft("rate")
+                                  setCommValDraft(String(p.commissionRate))
+                                } else {
+                                  setCommModeDraft("default")
+                                  setCommValDraft("")
+                                }
+                              }}
+                              className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"
+                            >
+                              {p.commissionFixed != null && p.commissionFixed > 0
+                                ? `Prim: ₺${formatMoney(p.commissionFixed)}/ad`
+                                : p.commissionRate != null
+                                  ? `Prim: %${p.commissionRate}`
+                                  : "+ Prim Belirle"}
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>

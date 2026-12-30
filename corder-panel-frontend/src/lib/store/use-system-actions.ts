@@ -21,6 +21,7 @@ function mapStaffDtoToPanelUser(dto: {
   maxDiscountPercentOverride?: number | null; maxDiscountAmountOverride?: number | null
   shiftRestrictionEnabled?: boolean; shiftStartTime?: string | null; shiftEndTime?: string | null
   shiftCutoffOffsetMinutes?: number; effectiveShiftEndTime?: string | null
+  commissionEnabled?: boolean; commissionRate?: number
   limits?: { maxDiscountPercent: number; maxDiscountAmount: number | null }
   isActive: boolean; createdAt?: string
 }): PanelUser {
@@ -37,6 +38,8 @@ function mapStaffDtoToPanelUser(dto: {
     shiftStartTime: dto.shiftStartTime ?? null, shiftEndTime: dto.shiftEndTime ?? null,
     shiftCutoffOffsetMinutes: Number(dto.shiftCutoffOffsetMinutes ?? 0),
     effectiveShiftEndTime: dto.effectiveShiftEndTime ?? null,
+    commissionEnabled: dto.commissionEnabled !== false,
+    commissionRate: Number(dto.commissionRate ?? 0),
     limits: dto.limits, active: dto.isActive,
     createdAt: dto.createdAt ? new Date(dto.createdAt) : new Date(),
   }
@@ -112,6 +115,8 @@ export function useSystemActions(params: {
           ...(u.shiftStartTime !== undefined ? { shiftStartTime: u.shiftStartTime } : {}),
           ...(u.shiftEndTime !== undefined ? { shiftEndTime: u.shiftEndTime } : {}),
           ...(u.shiftCutoffOffsetMinutes !== undefined ? { shiftCutoffOffsetMinutes: u.shiftCutoffOffsetMinutes } : {}),
+          ...(u.commissionEnabled !== undefined ? { commissionEnabled: u.commissionEnabled } : {}),
+          ...(u.commissionRate !== undefined ? { commissionRate: u.commissionRate } : {}),
         })
         .then((created) => {
           const mapped = mapStaffDtoToPanelUser(created)
@@ -154,6 +159,8 @@ export function useSystemActions(params: {
       if (data.shiftStartTime !== undefined) payload.shiftStartTime = data.shiftStartTime
       if (data.shiftEndTime !== undefined) payload.shiftEndTime = data.shiftEndTime
       if (data.shiftCutoffOffsetMinutes !== undefined) payload.shiftCutoffOffsetMinutes = data.shiftCutoffOffsetMinutes
+      if (data.commissionEnabled !== undefined) payload.commissionEnabled = data.commissionEnabled
+      if (data.commissionRate !== undefined) payload.commissionRate = data.commissionRate
 
       api.staff
         .update(token, id, payload)

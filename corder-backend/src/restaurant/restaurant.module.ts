@@ -70,6 +70,7 @@ import { InventoryCountsService } from './application/inventory-counts.service';
 import { RestaurantSettingsService } from './application/restaurant-settings.service';
 import { PrintersService } from './application/printers.service';
 import { AuditLogsService } from './application/audit-logs.service';
+import { StaffSalesReportService } from './application/staff-sales-report.service';
 import { RestaurantAuthController } from './api/restaurant-auth.controller';
 import { RolesController } from './api/roles.controller';
 import { BossController } from './api/boss.controller';
@@ -92,6 +93,7 @@ import { PurchaseOrdersController } from './api/purchase-orders.controller';
 import { InventoryCountsController } from './api/inventory-counts.controller';
 import { PrintersController } from './api/printers.controller';
 import { AuditLogsController } from './api/audit-logs.controller';
+import { ReportsController } from './api/reports.controller';
 import { RestaurantSettingsController } from './api/restaurant-settings.controller';
 import { RestaurantMenuController } from './api/restaurant-menu.controller';
 import { OrdersGateway } from './api/orders.gateway';
@@ -183,6 +185,7 @@ import { ActorNameSyncService } from '../common/text/actor-name-sync.service';
     InventoryCountsController,
     PrintersController,
     AuditLogsController,
+    ReportsController,
     RestaurantSettingsController,
     RestaurantMenuController,
     PrintAgentController,
@@ -227,6 +230,7 @@ import { ActorNameSyncService } from '../common/text/actor-name-sync.service';
     RestaurantSettingsService,
     PrintersService,
     AuditLogsService,
+    StaffSalesReportService,
     R2UploadService,
     ActorNameSyncService,
     PrintAgentGuard,

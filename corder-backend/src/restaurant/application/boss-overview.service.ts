@@ -196,10 +196,18 @@ export class BossOverviewService {
         data.products,
         data.categories,
       );
+    const basisByBranchId = new Map<string, 'net' | 'gross'>(
+      targetBranches.map((b) => [b.id, b.commissionBasis === 'gross' ? 'gross' : 'net']),
+    );
     const waiterPerformance = BossOverviewDetailsPolicy.buildWaiterPerformance(
       periodCompletedOrders,
       data.activeOrders,
       data.itemsByOrderId,
+      data.staffList,
+      data.products,
+      data.categories,
+      basisByBranchId,
+      branchNameById,
     );
     const shiftSummaries = BossOverviewDetailsPolicy.buildShiftSummaries(
       filteredRecentShifts,

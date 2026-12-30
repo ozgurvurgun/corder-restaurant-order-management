@@ -338,13 +338,21 @@ export class TransferOrderUseCase {
 
       const affectedOrderIds = [...new Set(items.map((i) => i.orderId))].sort();
       const affectedOrders = affectedOrderIds.map((oid) => sourceOrderById.get(oid)!);
-      const newUserId = (dto.userId ?? items[0].order?.userId ?? null)?.trim() || null;
-      const moverName = await this.resolveMoverDisplayName(
-        em,
-        restaurantId,
-        newUserId,
-        dto.actorDisplayName,
-      );
+      const originalOrder = items[0].order;
+      const newUserId = (originalOrder?.userId ?? dto.userId ?? null)?.trim() || null;
+      const moverName = originalOrder?.userId
+        ? await this.resolveMoverDisplayName(
+            em,
+            restaurantId,
+            newUserId,
+            originalOrder.userDisplayName,
+          )
+        : await this.resolveMoverDisplayName(
+            em,
+            restaurantId,
+            newUserId,
+            dto.actorDisplayName,
+          );
 
       const now = new Date();
       const orderNumber = await allocateNextOrderNumber(em, restaurantId, now);

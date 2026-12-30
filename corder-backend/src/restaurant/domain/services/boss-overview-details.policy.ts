@@ -5,6 +5,8 @@ import { OrderItemEntity } from '../order-item.entity';
 import { CompletedOrderEntity } from '../completed-order.entity';
 import { CashShiftEntity } from '../cash-shift.entity';
 import { CashTransactionEntity } from '../cash-transaction.entity';
+import { RestaurantStaffEntity } from '../restaurant-staff.entity';
+import { StaffSalesCommissionPolicy } from './staff-sales-commission.policy';
 import {
   ConsolidatedOverviewMetricsDto,
   getIstanbulHour,
@@ -160,92 +162,41 @@ export class BossOverviewDetailsPolicy {
     completedMonth: CompletedOrderEntity[],
     activeOrders: OrderEntity[],
     itemsByOrderId: Map<string, OrderItemEntity[]>,
+    staffList: RestaurantStaffEntity[] = [],
+    products: ProductEntity[] = [],
+    categories: CategoryEntity[] = [],
+    basisByBranchId?: Map<string, 'net' | 'gross'>,
+    branchNameById?: Map<string, string>,
   ) {
-    const stats = new Map<
-      string,
-      {
-        waiterName: string;
-        ordersCount: number;
-        revenueMinor: number;
-        discountMinor: number;
-        cancelledCount: number;
-        cancelledMinor: number;
-      }
-    >();
+    const report = StaffSalesCommissionPolicy.buildReport({
+      completedOrders: completedMonth,
+      staffList,
+      products,
+      categories,
+      activeOrders,
+      activeOrderItemsByOrderId: itemsByOrderId,
+      basisByBranchId,
+      branchNameById,
+      includeInactiveOrZeroStaff: false,
+    });
 
-    const ensure = (rawName: string) => {
-      const name = (rawName || 'Personel').trim() || 'Personel';
-      const key = name.toLocaleLowerCase('tr-TR');
-      let cur = stats.get(key);
-      if (!cur) {
-        cur = {
-          waiterName: name,
-          ordersCount: 0,
-          revenueMinor: 0,
-          discountMinor: 0,
-          cancelledCount: 0,
-          cancelledMinor: 0,
-        };
-        stats.set(key, cur);
-      }
-      return cur;
-    };
-
-    for (const co of completedMonth) {
-      const st = ensure(co.waiter || co.closedBy || 'Personel');
-      st.ordersCount += 1;
-      st.revenueMinor += toMinorUnits(co.netAmount || 0);
-      st.discountMinor += toMinorUnits(co.discountAmount || 0);
-
-      for (const so of Array.isArray(co.ordersSnapshot)
-        ? co.ordersSnapshot
-        : []) {
-        const sItems =
-          (
-            so as {
-              items?: Array<{
-                status?: string;
-                price?: number;
-                quantity?: number;
-                cancelledBy?: string;
-              }>;
-            }
-          ).items ?? [];
-        for (const item of sItems) {
-          if (item.status === 'cancelled') {
-            const cSt = ensure(item.cancelledBy || co.waiter || 'Personel');
-            const qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
-            cSt.cancelledCount += qty;
-            cSt.cancelledMinor += toMinorUnits(item.price || 0) * qty;
-          }
-        }
-      }
-    }
-
-    for (const ord of activeOrders) {
-      for (const item of itemsByOrderId.get(ord.id) ?? []) {
-        if (item.status === 'cancelled') {
-          const cSt = ensure(
-            item.cancelledBy || ord.userDisplayName || 'Personel',
-          );
-          const qty = Math.max(1, Math.floor(Number(item.quantity || 1)));
-          cSt.cancelledCount += qty;
-          cSt.cancelledMinor += toMinorUnits(item.price || 0) * qty;
-        }
-      }
-    }
-
-    return Array.from(stats.values())
-      .sort((a, b) => b.revenueMinor - a.revenueMinor)
-      .slice(0, 15)
-      .map((s) => ({
-        waiterName: s.waiterName,
-        ordersCount: s.ordersCount,
-        revenue: fromMinorUnits(s.revenueMinor),
-        discountGiven: fromMinorUnits(s.discountMinor),
-        cancelledCount: s.cancelledCount,
-        cancelledAmount: fromMinorUnits(s.cancelledMinor),
-      }));
+    return report.staff.slice(0, 20).map((s) => ({
+      staffId: s.staffId,
+      waiterName: s.staffName,
+      branchName: s.branchName,
+      ordersCount: s.ordersCount,
+      checksCount: s.checksCount,
+      itemsSoldCount: s.itemsSoldCount,
+      grossRevenue: s.grossSales,
+      revenue: s.netSales,
+      discountGiven: s.discountShare,
+      commissionEnabled: s.commissionEnabled,
+      commissionRate: s.commissionRate,
+      commissionTotal: s.commissionTotal,
+      cancelledCount: s.cancelledCount,
+      cancelledAmount: s.cancelledAmount,
+      productsSold: s.productsSold,
+    }));
   }
 
   static buildShiftSummaries(

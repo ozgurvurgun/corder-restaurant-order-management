@@ -38,6 +38,20 @@ export class CreateProductDto {
   costPrice?: number | null;
 
   @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  commissionRate?: number | null;
+
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsNumber()
+  @Min(0)
+  @Max(100000)
+  commissionFixed?: number | null;
+
+  @IsOptional()
   @IsString()
   imageUrl?: string;
 

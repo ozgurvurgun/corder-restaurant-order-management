@@ -152,6 +152,10 @@ export class CategoryService {
       showInMenu: dto.showInMenu ?? true,
       showInQuickSale: dto.showInQuickSale ?? true,
       order,
+      commissionRate:
+        dto.commissionRate != null && Number.isFinite(Number(dto.commissionRate))
+          ? Number(Math.max(0, Math.min(100, Number(dto.commissionRate))).toFixed(2))
+          : null,
     });
     return this.repo.save(entity);
   }
@@ -185,6 +189,12 @@ export class CategoryService {
       entity.showInQuickSale = dto.showInQuickSale;
     }
     if (dto.order !== undefined) entity.order = dto.order;
+    if (dto.commissionRate !== undefined) {
+      entity.commissionRate =
+        dto.commissionRate != null && Number.isFinite(Number(dto.commissionRate))
+          ? Number(Math.max(0, Math.min(100, Number(dto.commissionRate))).toFixed(2))
+          : null;
+    }
     const effectiveParent = entity.parentId ?? null;
     if (
       await this.slugInUse(

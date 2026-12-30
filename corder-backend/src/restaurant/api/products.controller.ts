@@ -43,6 +43,8 @@ export class ProductsController {
     if (canSeeCostAndRecipe) return product;
     return Object.assign(new ProductEntity(), product, {
       costPrice: null,
+      commissionRate: null,
+      commissionFixed: null,
       ingredients: null,
     });
   }
@@ -119,6 +121,8 @@ export class ProductsController {
         dto.ingredients !== undefined ||
         dto.categoryId !== undefined ||
         dto.costPrice !== undefined ||
+        dto.commissionRate !== undefined ||
+        dto.commissionFixed !== undefined ||
         dto.order !== undefined;
 
       if (touchesContent && !canManage) {

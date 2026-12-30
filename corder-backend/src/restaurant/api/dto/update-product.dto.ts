@@ -43,6 +43,20 @@ export class UpdateProductDto {
 
   @IsOptional()
   @ValidateIf((_, v) => v !== null)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  commissionRate?: number | null;
+
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsNumber()
+  @Min(0)
+  @Max(100000)
+  commissionFixed?: number | null;
+
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
   @IsString()
   imageUrl?: string | null;
 

@@ -33,6 +33,8 @@ export function useCatalogActions(params: {
           name: p.name.trim(),
           price: p.price,
           costPrice: p.costPrice ?? null,
+          commissionRate: p.commissionRate ?? null,
+          commissionFixed: p.commissionFixed ?? null,
           description: p.description?.trim() || undefined,
           imageUrl: p.image || undefined,
           inStock: p.inStock ?? true,
@@ -67,6 +69,8 @@ export function useCatalogActions(params: {
       if (data.description !== undefined) body.description = data.description
       if (data.price !== undefined) body.price = data.price
       if (data.costPrice !== undefined) body.costPrice = data.costPrice
+      if (data.commissionRate !== undefined) body.commissionRate = data.commissionRate
+      if (data.commissionFixed !== undefined) body.commissionFixed = data.commissionFixed
       if (data.image !== undefined) body.imageUrl = data.image
       if (data.inStock !== undefined) body.inStock = data.inStock
       if (data.showInMenu !== undefined) body.showInMenu = data.showInMenu
@@ -165,6 +169,7 @@ export function useCatalogActions(params: {
         showInMenu?: boolean
         showInQuickSale?: boolean
         parentId?: string | null
+        commissionRate?: number | null
       },
     ) => {
       if (!token) return
@@ -211,12 +216,14 @@ export function useCatalogActions(params: {
         showInMenu?: boolean
         showInQuickSale?: boolean
         parentId?: string | null
+        commissionRate?: number | null
       } = {}
       if (data.name !== undefined) payload.name = data.name.trim()
       if (data.showInTerminal !== undefined) payload.showInTerminal = data.showInTerminal
       if (data.showInMenu !== undefined) payload.showInMenu = data.showInMenu
       if (data.showInQuickSale !== undefined) payload.showInQuickSale = Boolean(data.showInQuickSale)
       if (data.parentId !== undefined) payload.parentId = data.parentId?.trim() || null
+      if (data.commissionRate !== undefined) payload.commissionRate = data.commissionRate
       if (Object.keys(payload).length === 0) return
       api.categories
         .update(token, id, payload)

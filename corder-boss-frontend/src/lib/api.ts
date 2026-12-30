@@ -2,7 +2,7 @@ import type {
   AuditCategory, AuditLogDto, BossOverviewResponse, BossPlatformNotificationDto, BranchSummary,
   CatalogCategoryDto, CatalogProductDto, FraudAlertDto, FraudAlertStatus,
   FraudSeverity, LiveOrderDto, LiveTableDto, PermissionCatalogResponse,
-  RoleDefinition, StaffMemberDto, SubBossItemDto,
+  RoleDefinition, StaffMemberDto, StaffSalesReportResponseDto, SubBossItemDto,
 } from "./types"
 import { formatTitleCase, localizeApiError, normalizeBossOverview, normalizeBossSubBoss, normalizeBossTable } from "./format"
 
@@ -441,13 +441,51 @@ export const bossApi = {
     async updateProduct(
       branchId: string,
       productId: string,
-      body: { price?: number; inStock?: boolean; showInMenu?: boolean; name?: string }
+      body: {
+        price?: number
+        inStock?: boolean
+        showInMenu?: boolean
+        name?: string
+        commissionRate?: number | null
+        commissionFixed?: number | null
+      }
     ) {
       return bossFetch<CatalogProductDto>(
         `/restaurant/products/${encodeURIComponent(productId)}`,
         { method: "PUT", body: JSON.stringify(body) },
         branchId
       )
+    },
+    async updateCategory(
+      branchId: string,
+      categoryId: string,
+      body: { commissionRate?: number | null }
+    ) {
+      return bossFetch<CatalogCategoryDto>(
+        `/restaurant/categories/${encodeURIComponent(categoryId)}`,
+        { method: "PUT", body: JSON.stringify(body) },
+        branchId
+      )
+    },
+    async updateSettings(
+      branchId: string,
+      body: { commissionBasis?: "net" | "gross" }
+    ) {
+      return bossFetch<{ commissionBasis?: "net" | "gross" }>(
+        "/restaurant/settings",
+        { method: "PUT", body: JSON.stringify(body) },
+        branchId
+      )
+    },
+  },
+  staffSales: {
+    async get(branchId?: string, dateRange?: { from?: string; to?: string }) {
+      const qs = new URLSearchParams()
+      if (branchId) qs.set("branchId", branchId)
+      if (dateRange?.from) qs.set("from", dateRange.from)
+      if (dateRange?.to) qs.set("to", dateRange.to)
+      const q = qs.toString() ? `?${qs.toString()}` : ""
+      return bossFetch<StaffSalesReportResponseDto>(`/restaurant/boss/staff-sales${q}`)
     },
   },
   notifications: {

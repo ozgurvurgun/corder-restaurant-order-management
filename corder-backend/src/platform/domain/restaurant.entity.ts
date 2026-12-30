@@ -190,6 +190,14 @@ export class RestaurantEntity {
   })
   voiceAnnouncementEnabled: boolean;
 
+  @Column({
+    name: 'commission_basis',
+    type: 'varchar',
+    length: 16,
+    default: 'net',
+  })
+  commissionBasis: 'net' | 'gross';
+
   @Column({ name: 'notifications_cleared_at', type: 'timestamptz', nullable: true })
   notificationsClearedAt?: Date | null;
 

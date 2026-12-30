@@ -30,6 +30,7 @@ export function mapApiCategoriesToPanel(cats: CategoryDto[]): PanelCategory[] {
     showInTerminal: c.showInTerminal,
     showInMenu: c.showInMenu,
     showInQuickSale: c.showInQuickSale !== false,
+    commissionRate: c.commissionRate != null ? Number(c.commissionRate) : null,
   }))
 }
 
@@ -70,6 +71,8 @@ export function mapApiProductsToPanel(
       name: formatTitleCase(p.name),
       price: Number(p.price),
       costPrice: p.costPrice != null ? Number(p.costPrice) : undefined,
+      commissionRate: p.commissionRate != null ? Number(p.commissionRate) : null,
+      commissionFixed: p.commissionFixed != null ? Number(p.commissionFixed) : null,
       categoryId: p.categoryId,
       inStock: p.inStock,
       showInMenu: p.showInMenu !== false,

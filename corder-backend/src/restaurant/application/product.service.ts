@@ -126,6 +126,20 @@ export class ProductService {
     return unique.length > 0 ? unique : null;
   }
 
+  private normalizeCommissionRate(raw: number | null | undefined): number | null {
+    if (raw == null) return null;
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num < 0) return null;
+    return Number(Math.min(100, num).toFixed(2));
+  }
+
+  private normalizeCommissionFixed(raw: number | null | undefined): number | null {
+    if (raw == null) return null;
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num < 0) return null;
+    return Number(Math.min(100000, num).toFixed(2));
+  }
+
   private async nextOrderInCategory(categoryId: string): Promise<number> {
     const row = await this.repo
       .createQueryBuilder('p')
@@ -150,6 +164,8 @@ export class ProductService {
     entity.price = Number(Number(dto.price).toFixed(2));
     entity.costPrice =
       dto.costPrice != null ? Number(Number(dto.costPrice).toFixed(2)) : null;
+    entity.commissionRate = this.normalizeCommissionRate(dto.commissionRate);
+    entity.commissionFixed = this.normalizeCommissionFixed(dto.commissionFixed);
     entity.imageUrl = dto.imageUrl?.trim() || null;
     entity.inStock = dto.inStock ?? true;
     entity.showInMenu = dto.showInMenu ?? true;
@@ -191,6 +207,12 @@ export class ProductService {
     if (dto.costPrice !== undefined) {
       entity.costPrice =
         dto.costPrice != null ? Number(Number(dto.costPrice).toFixed(2)) : null;
+    }
+    if (dto.commissionRate !== undefined) {
+      entity.commissionRate = this.normalizeCommissionRate(dto.commissionRate);
+    }
+    if (dto.commissionFixed !== undefined) {
+      entity.commissionFixed = this.normalizeCommissionFixed(dto.commissionFixed);
     }
     if (dto.imageUrl !== undefined) {
       entity.imageUrl = dto.imageUrl?.trim() || null;

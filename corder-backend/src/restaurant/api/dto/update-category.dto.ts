@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsBoolean, IsNumber, MinLength, IsUUID, ValidateIf } from 'class-validator';
+import { IsString, IsOptional, IsBoolean, IsNumber, MinLength, IsUUID, ValidateIf, Min, Max } from 'class-validator';
 
 export class UpdateCategoryDto {
   @IsOptional()
@@ -26,4 +26,11 @@ export class UpdateCategoryDto {
   @IsOptional()
   @IsNumber()
   order?: number;
+
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  commissionRate?: number | null;
 }

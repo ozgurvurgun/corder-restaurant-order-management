@@ -120,6 +120,7 @@ export function usePanelHydration(params: {
           autoCloseShiftEnabled: s.autoCloseShiftEnabled !== false,
           autoCloseShiftTime: s.autoCloseShiftTime || "04:00",
           voiceAnnouncementEnabled: s.voiceAnnouncementEnabled !== false,
+          commissionBasis: s.commissionBasis === "gross" ? "gross" : "net",
         }))
       })
       .catch(console.error)

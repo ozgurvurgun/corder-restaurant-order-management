@@ -14,6 +14,7 @@ import {
 import { BossOverviewService } from '../application/boss-overview.service';
 import { BossHierarchyService } from '../application/boss-hierarchy.service';
 import { FraudDetectionService } from '../application/fraud-detection.service';
+import { StaffSalesReportService } from '../application/staff-sales-report.service';
 import { SyncRolesDto } from './dto/sync-roles.dto';
 import { CreateSubBossDto } from './dto/create-sub-boss.dto';
 import {
@@ -33,6 +34,7 @@ export class BossController {
     private readonly bossOverview: BossOverviewService,
     private readonly bossHierarchy: BossHierarchyService,
     private readonly fraudService: FraudDetectionService,
+    private readonly staffSalesReport: StaffSalesReportService,
   ) {}
 
   private assertBossActor(user: { role?: string; isBoss?: boolean }, message: string): void {
@@ -50,6 +52,17 @@ export class BossController {
   ) {
     this.assertBossActor(user, 'Only Boss accounts can access the multi-branch overview');
     return this.bossOverview.getOverview(user.sub, branchId, { from, to });
+  }
+
+  @Get('staff-sales')
+  getStaffSales(
+    @RestaurantUser() user: { sub: string; role?: string; isBoss?: boolean },
+    @Query('branchId') branchId?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    this.assertBossActor(user, 'Only Boss accounts can access staff sales and commission reports');
+    return this.staffSalesReport.getForBoss(user.sub, { branchId, from, to });
   }
 
   @Get('sub-bosses')

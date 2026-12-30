@@ -214,7 +214,7 @@ export function AnalyticsAuditTab() {
             <div className="space-y-2.5">
               {staffPerf.map((s) => (
                 <div
-                  key={s.waiterName}
+                  key={`${s.staffId || s.waiterName}-${s.branchName || ""}`}
                   className="flex items-center justify-between rounded-xl bg-[#f9f9fb] px-3 py-2"
                 >
                   <div>
@@ -222,12 +222,17 @@ export function AnalyticsAuditTab() {
                       {s.waiterName}
                     </p>
                     <p className="text-[11px] text-[#86868b]">
-                      {s.ordersCount} adisyon • İskonto: ₺{formatMoney(s.discountGiven ?? 0)}
+                      {s.ordersCount} sipariş · {s.itemsSoldCount ?? 0} ürün · İskonto: ₺{formatMoney(s.discountGiven ?? 0)}
                     </p>
                   </div>
-                  <span className="text-[13px] font-bold text-[#34c759] tabular-nums">
-                    ₺{formatMoney(s.revenue)}
-                  </span>
+                  <div className="text-right">
+                    <span className="text-[13px] font-bold text-[#1d1d1f] tabular-nums block">
+                      ₺{formatMoney(s.revenue)}
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#34c759] tabular-nums">
+                      Prim: ₺{formatMoney(s.commissionTotal ?? 0)}
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>
