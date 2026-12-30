@@ -21,4 +21,22 @@ export class ReportsController {
   ) {
     return this.staffSalesReport.getForRestaurant(restaurantId, { from, to });
   }
+
+  @Get('product-sales')
+  @RequirePermissions(
+    'reports.view_operational',
+    'reports.view_financial',
+    'reports.view_staff_performance',
+  )
+  getProductSales(
+    @RestaurantId() restaurantId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.staffSalesReport.getProductSalesForRestaurant(restaurantId, {
+      from,
+      to,
+    });
+  }
 }
+

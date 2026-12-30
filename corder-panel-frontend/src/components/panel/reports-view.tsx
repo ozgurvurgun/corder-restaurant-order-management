@@ -1,18 +1,23 @@
 import { useState, useMemo, useEffect } from "react"
 import { usePanelStore } from "@/lib/panel-store"
 import { BarChart, Bar, PieChart, Pie, Cell, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
-import { TrendingUp, ShoppingCart, Ban, Percent, Clock, Receipt, Download, Printer, Filter } from "lucide-react"
+import { TrendingUp, ShoppingCart, Ban, Percent, Clock, Receipt, Download, Printer, Filter, ArrowRight } from "lucide-react"
 import { HistoryTab } from "./reports/completed-orders-tab"
 import { HourlyDensityTab, PeriodComparisonTab, ProductTrendsTab, useReportAnalyticsData } from "./reports/analytics-tabs"
+import { ProductSalesTab } from "./reports/product-sales-tab"
 import { StaffSalesCommissionTab } from "./reports/staff-sales-commission-tab"
 import { ISTANBUL_TZ, computeDateFilterBounds, formatCurrency, formatIstanbulDateTime, fromMinorUnits, getIstanbulYmd, toMinorUnits } from "@/lib/format"
 import { escapeHtml } from "@/lib/qr-svg"
-import { computeReportForClosedTables } from "@/lib/store/panel-local-storage"
+import {
+  aggregateSoldProductsFromClosedTables,
+  computeReportForClosedTables,
+} from "@/lib/store/panel-local-storage"
 import { CustomDatePicker, CustomSelect } from "@/components/ui/custom-inputs"
 
 const PIE_COLORS = ["#e63462", "#34c759", "#007aff", "#ff9500", "#af52de"]
 type ReportTab =
   | "daily"
+  | "products"
   | "period"
   | "trends"
   | "density"
@@ -29,7 +34,7 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
 }
 
 export default function ReportsView() {
-  const { closedTables, cancelledItems, ledgerCustomers, settings, currentUser, hasPermission } = usePanelStore()
+  const { closedTables, cancelledItems, ledgerCustomers, products, categories, settings, currentUser, hasPermission } = usePanelStore()
   const [activeTab, setActiveTab] = useState<ReportTab>("daily")
   const [filterDate, setFilterDate] = useState("today")
   const [customStartDate, setCustomStartDate] = useState("")
@@ -100,6 +105,28 @@ export default function ReportsView() {
     [filteredClosedTables, filteredCancelledItems],
   )
 
+  const allSoldProducts = useMemo(
+    () =>
+      aggregateSoldProductsFromClosedTables(filteredClosedTables, {
+        products,
+        categories,
+      }).filter((p) => p.quantity > 0),
+    [filteredClosedTables, products, categories],
+  )
+
+  const dateLabel =
+    filterDate === "today"
+      ? "Bugün"
+      : filterDate === "yesterday"
+        ? "Dün"
+        : filterDate === "week"
+          ? "Son 7 Gün"
+          : filterDate === "month"
+            ? "Son 30 Gün"
+            : filterDate === "custom"
+              ? `${customStartDate || "-"} / ${customEndDate || "-"}`
+              : "Tümü"
+
   const paymentPieData = useMemo(
     () =>
       filteredReport.paymentBreakdown.map((p) => ({
@@ -113,6 +140,7 @@ export default function ReportsView() {
     const list: { id: ReportTab; label: string }[] = []
     if (canViewFinancial || canViewOperational) {
       list.push({ id: "daily", label: "Günlük Rapor" })
+      list.push({ id: "products", label: "Satılan Ürünler" })
     }
     if (canViewFinancial) {
       list.push({ id: "period", label: "Dönem Karşılaştırma" })
@@ -203,6 +231,21 @@ export default function ReportsView() {
         : []),
       [],
       [
+        "Satılan Ürün",
+        "Kategori",
+        "Adet",
+        ...(canViewFinancial ? ["Brüt Satış (TL)", "Net Satış (TL)"] : []),
+      ],
+      ...allSoldProducts.map((p) => [
+        p.name,
+        p.categoryName,
+        String(p.quantity),
+        ...(canViewFinancial
+          ? [formatCurrency(p.grossRevenue), formatCurrency(p.netRevenue)]
+          : []),
+      ]),
+      [],
+      [
         "Masa",
         "Bölüm",
         "Garson",
@@ -267,10 +310,10 @@ export default function ReportsView() {
         </tr>`,
       )
       .join("")
-    const topProductsHtml = filteredReport.topProducts
+    const topProductsHtml = allSoldProducts
       .map(
         (p) =>
-          `<tr><td>${escapeHtml(p.name)}</td><td style="text-align:right">${escapeHtml(p.quantity)}</td><td style="text-align:right">₺${escapeHtml(formatCurrency(p.revenue))}</td></tr>`,
+          `<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.categoryName)}</td><td style="text-align:right">${escapeHtml(p.quantity)}</td>${canViewFinancial ? `<td style="text-align:right">₺${escapeHtml(formatCurrency(p.netRevenue))}</td>` : ""}</tr>`,
       )
       .join("")
     const paymentMethodsHtml = filteredReport.paymentBreakdown
@@ -310,7 +353,7 @@ export default function ReportsView() {
             <div class="card"><div class="lbl">İndirim Tutarı</div><div class="val">₺${escapeHtml(formatCurrency(filteredReport.discountAmount))}</div></div>
           </div>
           ${paymentMethodsHtml ? `<h2>Ödeme Yöntemi Dağılımı</h2><table><thead><tr><th>Ödeme Yöntemi</th><th style="text-align:right">İşlem</th><th style="text-align:right">Toplam</th></tr></thead><tbody>${paymentMethodsHtml}</tbody></table>` : ""}
-          ${topProductsHtml ? `<h2>En Çok Satan Ürünler</h2><table><thead><tr><th>Ürün</th><th style="text-align:right">Adet</th><th style="text-align:right">Ciro</th></tr></thead><tbody>${topProductsHtml}</tbody></table>` : ""}
+          ${topProductsHtml ? `<h2>Satılan Tüm Ürünler (${allSoldProducts.length} çeşit)</h2><table><thead><tr><th>Ürün</th><th>Kategori</th><th style="text-align:right">Adet</th>${canViewFinancial ? '<th style="text-align:right">Net Satış</th>' : ""}</tr></thead><tbody>${topProductsHtml}</tbody></table>` : ""}
           <h2>Kapanan Masalar</h2>
           <table>
             <thead>
@@ -458,7 +501,22 @@ export default function ReportsView() {
               )}
 
               <div className="bg-white rounded-xl border border-[#d1d1d6]/60 p-4">
-                <h3 className="text-[13px] font-semibold text-[#1d1d1f] mb-3">En Çok Satan Ürünler</h3>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <h3 className="text-[13px] font-semibold text-[#1d1d1f]">En Çok Satan İlk 10 Ürün</h3>
+                    <p className="text-[11px] text-[#86868b]">
+                      Toplam {allSoldProducts.length} çeşit ürün satıldı
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("products")}
+                    className="h-[28px] px-2.5 inline-flex items-center gap-1 rounded-lg bg-[#e63462]/10 text-[#e63462] text-[11.5px] font-semibold hover:bg-[#e63462]/15 transition-colors"
+                  >
+                    Tüm Satılan Ürünleri Gör ({allSoldProducts.length})
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
                 <ResponsiveContainer width="100%" height={200}>
                   <BarChart data={filteredReport.topProducts} layout="vertical">
                     <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -470,6 +528,15 @@ export default function ReportsView() {
                 </ResponsiveContainer>
               </div>
             </>
+          )}
+
+          {activeTab === "products" && (canViewOperational || canViewFinancial) && (
+            <ProductSalesTab
+              dateBounds={dateBounds}
+              dateLabel={dateLabel}
+              canViewFinancial={canViewFinancial}
+              restaurantName={settings.name || "Restoran"}
+            />
           )}
 
           {activeTab === "period" && canViewFinancial && (
@@ -484,19 +551,7 @@ export default function ReportsView() {
           {activeTab === "waiters" && canViewStaffPerf && (
             <StaffSalesCommissionTab
               dateBounds={dateBounds}
-              dateLabel={
-                filterDate === "today"
-                  ? "Bugün"
-                  : filterDate === "yesterday"
-                    ? "Dün"
-                    : filterDate === "week"
-                      ? "Son 7 Gün"
-                      : filterDate === "month"
-                        ? "Son 30 Gün"
-                        : filterDate === "custom"
-                          ? `${customStartDate || "-"} / ${customEndDate || "-"}`
-                          : "Tümü"
-              }
+              dateLabel={dateLabel}
               canViewFinancial={canViewFinancial}
               canManageSettings={canManageSettings}
               restaurantName={settings.name || "Restoran"}

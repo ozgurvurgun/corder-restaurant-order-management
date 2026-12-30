@@ -1,5 +1,5 @@
 import type {
-  AuditCategory, AuditLogDto, BossOverviewResponse, BossPlatformNotificationDto, BranchSummary,
+  AuditCategory, AuditLogDto, BossOverviewResponse, BossPlatformNotificationDto, BossProductSalesReportResponseDto, BranchSummary,
   CatalogCategoryDto, CatalogProductDto, FraudAlertDto, FraudAlertStatus,
   FraudSeverity, LiveOrderDto, LiveTableDto, PermissionCatalogResponse,
   RoleDefinition, StaffMemberDto, StaffSalesReportResponseDto, SubBossItemDto,
@@ -486,6 +486,16 @@ export const bossApi = {
       if (dateRange?.to) qs.set("to", dateRange.to)
       const q = qs.toString() ? `?${qs.toString()}` : ""
       return bossFetch<StaffSalesReportResponseDto>(`/restaurant/boss/staff-sales${q}`)
+    },
+  },
+  productSales: {
+    async get(branchId?: string, dateRange?: { from?: string; to?: string }) {
+      const qs = new URLSearchParams()
+      if (branchId) qs.set("branchId", branchId)
+      if (dateRange?.from) qs.set("from", dateRange.from)
+      if (dateRange?.to) qs.set("to", dateRange.to)
+      const q = qs.toString() ? `?${qs.toString()}` : ""
+      return bossFetch<BossProductSalesReportResponseDto>(`/restaurant/boss/product-sales${q}`)
     },
   },
   notifications: {

@@ -196,4 +196,35 @@ describe('StaffSalesCommissionPolicy', () => {
     assert.equal(cashierRow.itemsSoldCount, 2);
     assert.equal(cashierRow.commissionTotal, 0);
   });
+
+  it('builds consolidated venue-wide product and category sales breakdown without truncation', () => {
+    const prodReport = StaffSalesCommissionPolicy.buildProductSalesReport({
+      completedOrders: [co1],
+      products: [prodKebap, prodCocktail, prodKunefe, prodTea],
+      categories: [catMain, catDessert],
+    });
+
+    assert.equal(prodReport.summary.checksCount, 1);
+    assert.equal(prodReport.summary.productVarietyCount, 3);
+    assert.equal(prodReport.summary.totalQuantitySold, 4);
+    assert.equal(prodReport.summary.totalGrossSales, 1000);
+    assert.equal(prodReport.summary.totalDiscount, 100);
+    assert.equal(prodReport.summary.totalNetSales, 900);
+    assert.equal(prodReport.summary.totalCancelledCount, 2);
+    assert.equal(prodReport.summary.totalCancelledAmount, 100);
+
+    const kebap = prodReport.products.find((p) => p.productId === 'p-kebap')!;
+    assert.equal(kebap.quantity, 2);
+    assert.equal(kebap.netSales, 540);
+    assert.equal(kebap.categoryName, 'Ana Yemek');
+
+    const tea = prodReport.products.find((p) => p.productId === 'p-tea')!;
+    assert.equal(tea.quantity, 0);
+    assert.equal(tea.cancelledCount, 2);
+    assert.equal(tea.cancelledAmount, 100);
+
+    assert.equal(prodReport.categories.length, 2);
+    assert.equal(prodReport.categories[0].categoryName, 'Ana Yemek');
+    assert.equal(prodReport.categories[0].netSales, 720);
+  });
 });

@@ -5,6 +5,7 @@ import type { AuditCategory, AuditLogDto } from "@/lib/types"
 import { formatIstanbulDateTime, formatMoney } from "@/lib/format"
 import { AUDIT_CATEGORY_LABELS } from "@/lib/permission-labels"
 import { PaginationBar } from "./ui/pagination-bar"
+import { BossProductSalesSection } from "./boss-product-sales-section"
 import {
   BarChart,
   Bar,
@@ -161,7 +162,7 @@ export function AnalyticsAuditTab() {
           <div className="flex items-center gap-2 mb-3">
             <Award className="h-4 w-4 text-[#e63462]" />
             <h3 className="text-[14px] font-semibold text-[#1d1d1f]">
-              En Çok Satan Ürünler (Bu Ay)
+              En Çok Satan Ürünler ({dateFilterBounds.label})
             </h3>
           </div>
           {topProducts.length === 0 ? (
@@ -239,6 +240,9 @@ export function AnalyticsAuditTab() {
           )}
         </div>
       </div>
+
+      {/* Full Product Sales Breakdown (All Products) */}
+      <BossProductSalesSection />
 
       {/* Cash Shifts Summary on Reports & Audit Tab */}
       <div className="rounded-2xl border border-[#d1d1d6]/60 bg-white p-4">

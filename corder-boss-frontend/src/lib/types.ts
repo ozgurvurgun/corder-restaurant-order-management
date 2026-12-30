@@ -533,6 +533,53 @@ export type BossTabId =
   | "operations"
   | "security"
 
+export interface BossProductSalesItemDto {
+  productId: string | null
+  productName: string
+  categoryId: string | null
+  categoryName: string
+  quantity: number
+  unitPriceAvg: number
+  grossSales: number
+  discountShare: number
+  netSales: number
+  revenueSharePct: number
+  cancelledCount: number
+  cancelledAmount: number
+  openOrdersCount: number
+  openOrdersAmount: number
+}
+
+export interface BossCategorySalesItemDto {
+  categoryId: string | null
+  categoryName: string
+  productCount: number
+  quantity: number
+  grossSales: number
+  discountShare: number
+  netSales: number
+  revenueSharePct: number
+  cancelledCount: number
+  cancelledAmount: number
+}
+
+export interface BossProductSalesReportResponseDto {
+  summary: {
+    checksCount: number
+    productVarietyCount: number
+    totalQuantitySold: number
+    totalGrossSales: number
+    totalDiscount: number
+    totalNetSales: number
+    totalCancelledCount: number
+    totalCancelledAmount: number
+    openOrdersItemsCount: number
+    openOrdersAmount: number
+  }
+  categories: BossCategorySalesItemDto[]
+  products: BossProductSalesItemDto[]
+}
+
 export interface BossPlatformNotificationDto {
   id: string
   title: string

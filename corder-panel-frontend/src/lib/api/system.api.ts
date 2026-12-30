@@ -551,6 +551,53 @@ export interface StaffSalesReportResponseDto {
   staff: StaffSalesReportRowDto[]
 }
 
+export interface ProductSalesSummaryItemDto {
+  productId: string | null
+  productName: string
+  categoryId: string | null
+  categoryName: string
+  quantity: number
+  unitPriceAvg: number
+  grossSales: number
+  discountShare: number
+  netSales: number
+  revenueSharePct: number
+  cancelledCount: number
+  cancelledAmount: number
+  openOrdersCount: number
+  openOrdersAmount: number
+}
+
+export interface CategorySalesSummaryItemDto {
+  categoryId: string | null
+  categoryName: string
+  productCount: number
+  quantity: number
+  grossSales: number
+  discountShare: number
+  netSales: number
+  revenueSharePct: number
+  cancelledCount: number
+  cancelledAmount: number
+}
+
+export interface ProductSalesReportResponseDto {
+  summary: {
+    checksCount: number
+    productVarietyCount: number
+    totalQuantitySold: number
+    totalGrossSales: number
+    totalDiscount: number
+    totalNetSales: number
+    totalCancelledCount: number
+    totalCancelledAmount: number
+    openOrdersItemsCount: number
+    openOrdersAmount: number
+  }
+  categories: CategorySalesSummaryItemDto[]
+  products: ProductSalesSummaryItemDto[]
+}
+
 export const reportsApi = {
   staffSales: (token: string, params?: { from?: string; to?: string }) => {
     const search = new URLSearchParams()
@@ -561,5 +608,15 @@ export const reportsApi = {
       ? `/restaurant/reports/staff-sales?${qs}`
       : "/restaurant/reports/staff-sales"
     return request<StaffSalesReportResponseDto>(path, { token })
+  },
+  productSales: (token: string, params?: { from?: string; to?: string }) => {
+    const search = new URLSearchParams()
+    if (params?.from) search.set("from", params.from)
+    if (params?.to) search.set("to", params.to)
+    const qs = search.toString()
+    const path = qs
+      ? `/restaurant/reports/product-sales?${qs}`
+      : "/restaurant/reports/product-sales"
+    return request<ProductSalesReportResponseDto>(path, { token })
   },
 }

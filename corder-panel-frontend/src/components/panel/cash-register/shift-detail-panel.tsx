@@ -1,7 +1,10 @@
 import { useState, useMemo, useEffect } from "react"
-import { ArrowDownCircle, ArrowUpCircle, ChevronDown, ChevronRight, Receipt } from "lucide-react"
+import { ArrowDownCircle, ArrowUpCircle, ChevronDown, ChevronRight, Package, Printer, Receipt, Search } from "lucide-react"
 import type { CashShift, CashTransaction, ClosedTable, RestaurantSettings } from "@/lib/panel-types"
 import type { ShiftTotalsSummary } from "./shift-history-section"
+import { usePanelStore } from "@/lib/panel-store"
+import { aggregateSoldProductsFromClosedTables } from "@/lib/store/panel-local-storage"
+import { escapeHtml } from "@/lib/qr-svg"
 import { formatCurrency, formatIstanbulDateTime, formatIstanbulTime, fromMinorUnits, toMinorUnits } from "@/lib/format"
 import { PaginationBar } from "@/components/ui/pagination-bar"
 
@@ -16,6 +19,7 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
 
 const TX_PAGE_SIZE = 10
 const TABLES_PAGE_SIZE = 10
+const SHIFT_PRODUCTS_PAGE_SIZE = 15
 
 export function ShiftFullDetailPanel(props: {
   settings: RestaurantSettings
@@ -26,10 +30,13 @@ export function ShiftFullDetailPanel(props: {
   loadingDetails?: boolean
 }) {
   const { settings, selectedShift, shiftTotals, shiftTransactions, shiftClosedTables, loadingDetails = false } = props
+  const { products, categories } = usePanelStore()
   const [txFilter, setTxFilter] = useState<"all" | "manual" | "sale">("all")
   const [txPage, setTxPage] = useState(1)
   const [tablesPage, setTablesPage] = useState(1)
   const [expandedTableId, setExpandedTableId] = useState<string | null>(null)
+  const [productSearch, setProductSearch] = useState("")
+  const [productPage, setProductPage] = useState(1)
 
   useEffect(() => {
     setTxPage(1)
@@ -38,7 +45,13 @@ export function ShiftFullDetailPanel(props: {
   useEffect(() => {
     setTablesPage(1)
     setExpandedTableId(null)
+    setProductPage(1)
+    setProductSearch("")
   }, [selectedShift.id])
+
+  useEffect(() => {
+    setProductPage(1)
+  }, [productSearch])
 
   const isOpenShift = selectedShift.status === "open"
   const reportTitle = isOpenShift ? "X RAPORU (AÇIK KASA ANLIK ÖZETİ)" : "Z RAPORU (KAPANMIŞ KASA DETAY RAPORU)"
@@ -98,6 +111,102 @@ export function ShiftFullDetailPanel(props: {
     () => fromMinorUnits(shiftClosedTables.reduce((sum, ct) => sum + toMinorUnits(ct.discountAmount || 0), 0)),
     [shiftClosedTables],
   )
+
+  const shiftSoldProducts = useMemo(
+    () =>
+      aggregateSoldProductsFromClosedTables(shiftClosedTables, {
+        products,
+        categories,
+      }).filter((p) => p.quantity > 0 || p.cancelledQuantity > 0),
+    [shiftClosedTables, products, categories],
+  )
+
+  const shiftSoldSummary = useMemo(() => {
+    let totalQty = 0
+    let totalNetMinor = 0
+    let soldVariety = 0
+    for (const p of shiftSoldProducts) {
+      if (p.quantity > 0) soldVariety += 1
+      totalQty += p.quantity
+      totalNetMinor += toMinorUnits(p.netRevenue)
+    }
+    return {
+      soldVariety,
+      totalQty,
+      totalNet: fromMinorUnits(totalNetMinor),
+    }
+  }, [shiftSoldProducts])
+
+  const filteredShiftProducts = useMemo(() => {
+    const q = productSearch.trim().toLocaleLowerCase("tr-TR")
+    if (!q) return shiftSoldProducts
+    return shiftSoldProducts.filter(
+      (p) =>
+        p.name.toLocaleLowerCase("tr-TR").includes(q) ||
+        p.categoryName.toLocaleLowerCase("tr-TR").includes(q),
+    )
+  }, [shiftSoldProducts, productSearch])
+
+  const paginatedShiftProducts = useMemo(
+    () =>
+      filteredShiftProducts.slice(
+        (productPage - 1) * SHIFT_PRODUCTS_PAGE_SIZE,
+        productPage * SHIFT_PRODUCTS_PAGE_SIZE,
+      ),
+    [filteredShiftProducts, productPage],
+  )
+
+  const handlePrintShiftProductsPdf = () => {
+    const printWin = window.open("", "_blank")
+    if (!printWin) return
+    const safeRest = escapeHtml(settings.name || "Restoran")
+    const safeRange = `${escapeHtml(formatIstanbulDateTime(selectedShift.openedAt))} - ${selectedShift.closedAt ? escapeHtml(formatIstanbulDateTime(selectedShift.closedAt)) : "Açık Vardiya"}`
+    const rows = shiftSoldProducts
+      .map(
+        (p, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${escapeHtml(p.name)}</strong></td>
+          <td>${escapeHtml(p.categoryName)}</td>
+          <td style="text-align:right;font-weight:600">${p.quantity}</td>
+          <td style="text-align:right">₺${escapeHtml(formatCurrency(p.grossRevenue))}</td>
+          <td style="text-align:right;font-weight:bold">₺${escapeHtml(formatCurrency(p.netRevenue))}</td>
+          <td style="text-align:right">${p.cancelledQuantity > 0 ? p.cancelledQuantity : "-"}</td>
+        </tr>`,
+      )
+      .join("")
+    printWin.document.write(`
+      <!DOCTYPE html>
+      <html lang="tr">
+        <head>
+          <meta charset="utf-8" />
+          <title>${isOpenShift ? "X" : "Z"} Raporu Satılan Ürünler - ${safeRest}</title>
+          <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 24px; color: #1d1d1f; }
+            h1 { font-size: 18px; margin: 0 0 4px; }
+            p.sub { font-size: 12px; color: #666; margin: 0 0 14px; }
+            table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+            th, td { border-bottom: 1px solid #eee; padding: 6px 8px; text-align: left; }
+            th { background: #f5f5f7; font-weight: 600; }
+          </style>
+        </head>
+        <body>
+          <h1>${safeRest} - ${isOpenShift ? "X Raporu (Açık Vardiya)" : "Z Raporu (Gün Sonu)"} Satılan Ürünler</h1>
+          <p class="sub">Vardiya: ${safeRange} · ${shiftSoldSummary.soldVariety} çeşit · ${shiftSoldSummary.totalQty} adet · Net: ₺${escapeHtml(formatCurrency(shiftSoldSummary.totalNet))}</p>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Ürün</th><th>Kategori</th><th style="text-align:right">Adet</th><th style="text-align:right">Brüt</th><th style="text-align:right">Net Satış</th><th style="text-align:right">İptal</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </body>
+      </html>
+    `)
+    printWin.document.close()
+    printWin.print()
+  }
 
   return (
     <div className="space-y-4">
@@ -355,6 +464,118 @@ export function ShiftFullDetailPanel(props: {
               pageSize={TX_PAGE_SIZE}
               onPageChange={setTxPage}
               itemLabel="işlem"
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Section 2.5: Aggregated Sold Products Summary in this Shift */}
+      <div className="bg-white rounded-xl border border-[#d1d1d6]/60 overflow-hidden">
+        <div className="px-4 py-3 bg-[#f9f9f9] border-b border-[#f0f0f0] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2">
+            <Package className="w-4 h-4 text-[#e63462]" />
+            <div>
+              <h4 className="text-[13px] font-semibold text-[#1d1d1f]">
+                Bu Vardiyada Satılan Ürünler ({shiftSoldSummary.soldVariety} çeşit · {shiftSoldSummary.totalQty} adet)
+              </h4>
+              <p className="text-[11px] text-[#86868b]">
+                {isOpenShift ? "Açık vardiyada" : "Gün sonunda / bu vardiyada"} kapanan tüm masalarda satılan ürünlerin toplu dökümü
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-[#86868b] absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={productSearch}
+                onChange={(e) => setProductSearch(e.target.value)}
+                placeholder="Ürün veya kategori ara..."
+                className="h-[30px] w-[190px] pl-8 pr-2.5 text-[11.5px] bg-white rounded-lg border border-[#d1d1d6]/60 focus:outline-none focus:border-[#e63462]/50"
+              />
+            </div>
+            {shiftSoldProducts.length > 0 && (
+              <button
+                type="button"
+                onClick={handlePrintShiftProductsPdf}
+                className="h-[30px] px-2.5 inline-flex items-center gap-1.5 rounded-lg bg-[#1d1d1f] text-white text-[11px] font-medium hover:bg-[#3a3a3c] transition-colors"
+              >
+                <Printer className="w-3 h-3" /> Ürün Dökümü Yazdır
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          {loadingDetails && shiftClosedTables.length === 0 ? (
+            <p className="px-4 py-6 text-center text-[12px] text-[#86868b]">
+              Vardiya ürün dökümü yükleniyor...
+            </p>
+          ) : filteredShiftProducts.length === 0 ? (
+            <p className="px-4 py-6 text-center text-[12px] text-[#86868b]">
+              {shiftClosedTables.length === 0
+                ? "Bu vardiyada kapanan adisyon bulunmadığı için satılan ürün yok."
+                : "Arama kriterine uyan ürün bulunamadı."}
+            </p>
+          ) : (
+            <table className="w-full min-w-[540px]">
+              <thead>
+                <tr className="bg-[#fcfcfd] border-b border-[#f0f0f0]">
+                  <th className="text-left px-4 py-2 text-[11px] font-semibold text-[#86868b]">Ürün</th>
+                  <th className="text-left px-4 py-2 text-[11px] font-semibold text-[#86868b]">Kategori</th>
+                  <th className="text-right px-4 py-2 text-[11px] font-semibold text-[#86868b]">Adet</th>
+                  <th className="text-right px-4 py-2 text-[11px] font-semibold text-[#86868b]">Brüt Tutar</th>
+                  <th className="text-right px-4 py-2 text-[11px] font-semibold text-[#86868b]">Net Satış</th>
+                  <th className="text-right px-4 py-2 text-[11px] font-semibold text-[#86868b]">İptal</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedShiftProducts.map((p, idx) => (
+                  <tr
+                    key={p.key}
+                    className={`border-b border-[#f0f0f0] ${idx % 2 === 1 ? "bg-[#fafafa]" : ""}`}
+                  >
+                    <td className="px-4 py-2 text-[12.5px] font-semibold text-[#1d1d1f]">
+                      {p.name}
+                    </td>
+                    <td className="px-4 py-2 text-[11.5px]">
+                      <span className="inline-block px-2 py-0.5 rounded bg-[#f5f5f7] text-[#1d1d1f] font-medium">
+                        {p.categoryName}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2 text-[12.5px] text-right font-bold text-[#e63462] tabular-nums">
+                      {p.quantity} adet
+                    </td>
+                    <td className="px-4 py-2 text-[12px] text-right text-[#86868b] tabular-nums">
+                      {"\u20BA"}
+                      {formatCurrency(p.grossRevenue)}
+                    </td>
+                    <td className="px-4 py-2 text-[12.5px] text-right font-bold text-[#1d1d1f] tabular-nums">
+                      {"\u20BA"}
+                      {formatCurrency(p.netRevenue)}
+                    </td>
+                    <td className="px-4 py-2 text-[12px] text-right tabular-nums">
+                      {p.cancelledQuantity > 0 ? (
+                        <span className="text-red-500 font-medium">{p.cancelledQuantity} ad</span>
+                      ) : (
+                        <span className="text-[#86868b]">-</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+        {filteredShiftProducts.length > SHIFT_PRODUCTS_PAGE_SIZE && (
+          <div className="px-4 pb-3">
+            <PaginationBar
+              currentPage={productPage}
+              totalItems={filteredShiftProducts.length}
+              pageSize={SHIFT_PRODUCTS_PAGE_SIZE}
+              onPageChange={setProductPage}
+              itemLabel="ürün"
             />
           </div>
         )}

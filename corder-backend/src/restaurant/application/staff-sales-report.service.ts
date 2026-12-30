@@ -8,6 +8,7 @@ import { OrderItemEntity } from '../domain/order-item.entity';
 import { ProductEntity } from '../domain/product.entity';
 import { RestaurantStaffEntity } from '../domain/restaurant-staff.entity';
 import {
+  ProductSalesReportResponseDto,
   StaffSalesCommissionPolicy,
   StaffSalesReportResponseDto,
 } from '../domain/services/staff-sales-commission.policy';
@@ -79,6 +80,38 @@ export class StaffSalesReportService {
     );
   }
 
+  async getProductSalesForRestaurant(
+    restaurantId: string,
+    params?: { from?: string; to?: string },
+  ): Promise<ProductSalesReportResponseDto> {
+    const loaded = await this.loadBranchSalesData([restaurantId], params, false);
+    return StaffSalesCommissionPolicy.buildProductSalesReport(loaded);
+  }
+
+  async getProductSalesForBoss(
+    bossId: string,
+    params?: { branchId?: string; from?: string; to?: string },
+  ): Promise<ProductSalesReportResponseDto> {
+    const ownedBranches = await this.hierarchyService.loadBossOwnedBranches(bossId);
+    const targetBranches =
+      params?.branchId && params.branchId !== 'ALL'
+        ? ownedBranches.filter((b) => b.id === params.branchId)
+        : ownedBranches;
+    if (targetBranches.length === 0) {
+      return StaffSalesCommissionPolicy.buildProductSalesReport({
+        completedOrders: [],
+        products: [],
+        categories: [],
+      });
+    }
+    const loaded = await this.loadBranchSalesData(
+      targetBranches.map((b) => b.id),
+      params,
+      false,
+    );
+    return StaffSalesCommissionPolicy.buildProductSalesReport(loaded);
+  }
+
   private async buildForBranchIds(
     branchIds: string[],
     branchNameById: Map<string, string>,
@@ -86,6 +119,21 @@ export class StaffSalesReportService {
     defaultBasis: 'net' | 'gross',
     params?: { from?: string; to?: string },
   ): Promise<StaffSalesReportResponseDto> {
+    const loaded = await this.loadBranchSalesData(branchIds, params, true);
+    return StaffSalesCommissionPolicy.buildReport({
+      ...loaded,
+      branchNameById,
+      basisByBranchId,
+      defaultBasis,
+      includeInactiveOrZeroStaff: true,
+    });
+  }
+
+  private async loadBranchSalesData(
+    branchIds: string[],
+    params?: { from?: string; to?: string },
+    includeStaff = true,
+  ) {
     const em = this.dataSource.manager;
     const fromDate =
       params?.from && !Number.isNaN(new Date(params.from).getTime())
@@ -123,10 +171,12 @@ export class StaffSalesReportService {
 
     const [completedOrders, staffList, categories, activeOrders] = await Promise.all([
       coQb.getMany(),
-      em.find(RestaurantStaffEntity, {
-        where: { restaurantId: In(branchIds) },
-        order: { createdAt: 'ASC' },
-      }),
+      includeStaff
+        ? em.find(RestaurantStaffEntity, {
+            where: { restaurantId: In(branchIds) },
+            order: { createdAt: 'ASC' },
+          })
+        : Promise.resolve([] as RestaurantStaffEntity[]),
       em.find(CategoryEntity, { where: { restaurantId: In(branchIds) } }),
       em.find(OrderEntity, {
         where: { restaurantId: In(branchIds), status: 'active' },
@@ -149,17 +199,14 @@ export class StaffSalesReportService {
       activeOrderItemsByOrderId.set(item.orderId, list);
     }
 
-    return StaffSalesCommissionPolicy.buildReport({
+    return {
       completedOrders,
       staffList,
       products,
       categories,
       activeOrders,
       activeOrderItemsByOrderId,
-      branchNameById,
-      basisByBranchId,
-      defaultBasis,
-      includeInactiveOrZeroStaff: true,
-    });
+    };
   }
 }
+

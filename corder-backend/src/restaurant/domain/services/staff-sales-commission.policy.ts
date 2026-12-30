@@ -81,6 +81,61 @@ export interface StaffSalesReportResponseDto {
   staff: StaffSalesReportRowDto[];
 }
 
+export interface ProductSalesSummaryItemDto {
+  productId: string | null;
+  productName: string;
+  categoryId: string | null;
+  categoryName: string;
+  quantity: number;
+  unitPriceAvg: number;
+  grossSales: number;
+  discountShare: number;
+  netSales: number;
+  revenueSharePct: number;
+  cancelledCount: number;
+  cancelledAmount: number;
+  openOrdersCount: number;
+  openOrdersAmount: number;
+}
+
+export interface CategorySalesSummaryItemDto {
+  categoryId: string | null;
+  categoryName: string;
+  productCount: number;
+  quantity: number;
+  grossSales: number;
+  discountShare: number;
+  netSales: number;
+  revenueSharePct: number;
+  cancelledCount: number;
+  cancelledAmount: number;
+}
+
+export interface ProductSalesReportResponseDto {
+  summary: {
+    checksCount: number;
+    productVarietyCount: number;
+    totalQuantitySold: number;
+    totalGrossSales: number;
+    totalDiscount: number;
+    totalNetSales: number;
+    totalCancelledCount: number;
+    totalCancelledAmount: number;
+    openOrdersItemsCount: number;
+    openOrdersAmount: number;
+  };
+  categories: CategorySalesSummaryItemDto[];
+  products: ProductSalesSummaryItemDto[];
+}
+
+export interface BuildProductSalesReportInput {
+  completedOrders: CompletedOrderEntity[];
+  products: ProductEntity[];
+  categories: CategoryEntity[];
+  activeOrders?: OrderEntity[];
+  activeOrderItemsByOrderId?: Map<string, OrderItemEntity[]>;
+}
+
 interface SnapshotItemLike {
   id?: string;
   productId?: string;
@@ -609,6 +664,349 @@ export class StaffSalesCommissionPolicy {
     };
   }
 
+  /**
+   * Builds a consolidated, un-truncated venue-wide breakdown of every product
+   * and category sold within the completed orders (plus open/cancelled counts).
+   */
+  static buildProductSalesReport(
+    input: BuildProductSalesReportInput,
+  ): ProductSalesReportResponseDto {
+    const categoryById = new Map<string, CategoryEntity>();
+    for (const c of input.categories) {
+      categoryById.set(c.id, c);
+    }
+
+    const productById = new Map<string, ProductEntity>();
+    const productByBranchAndName = new Map<string, ProductEntity>();
+    for (const p of input.products) {
+      productById.set(p.id, p);
+      const branchId = p.category?.restaurantId ?? categoryById.get(p.categoryId)?.restaurantId ?? '';
+      const nameKey = normalizeNameKey(p.name);
+      if (nameKey) {
+        productByBranchAndName.set(`${branchId}:${nameKey}`, p);
+      }
+    }
+
+    interface AggProduct {
+      key: string;
+      productId: string | null;
+      productName: string;
+      categoryId: string | null;
+      categoryName: string;
+      quantity: number;
+      grossMinor: number;
+      discountMinor: number;
+      netMinor: number;
+      cancelledCount: number;
+      cancelledMinor: number;
+      openOrdersCount: number;
+      openOrdersMinor: number;
+    }
+
+    interface AggCategory {
+      key: string;
+      categoryId: string | null;
+      categoryName: string;
+      productKeys: Set<string>;
+      quantity: number;
+      grossMinor: number;
+      discountMinor: number;
+      netMinor: number;
+      cancelledCount: number;
+      cancelledMinor: number;
+    }
+
+    const prodMap = new Map<string, AggProduct>();
+    const catMap = new Map<string, AggCategory>();
+
+    const resolveMeta = (
+      branchId: string,
+      productId: string | null,
+      productName: string,
+    ) => {
+      const prod =
+        (productId ? productById.get(productId) : undefined) ||
+        productByBranchAndName.get(`${branchId}:${normalizeNameKey(productName)}`);
+      const cat = prod ? categoryById.get(prod.categoryId) : undefined;
+      const resolvedProdId = prod?.id ?? productId;
+      const resolvedProdName = formatDisplayPersonName(prod?.name || productName);
+      const resolvedCatId = cat?.id ?? prod?.categoryId ?? null;
+      const resolvedCatName = cat?.name
+        ? formatDisplayPersonName(cat.name)
+        : 'Diğer';
+      const prodKey =
+        resolvedProdId || `name:${normalizeNameKey(resolvedProdName) || 'urun'}`;
+      const catKey =
+        resolvedCatId || `cat:${normalizeNameKey(resolvedCatName) || 'diger'}`;
+      return {
+        resolvedProdId,
+        resolvedProdName,
+        resolvedCatId,
+        resolvedCatName,
+        prodKey,
+        catKey,
+      };
+    };
+
+    const ensureAgg = (
+      meta: ReturnType<typeof resolveMeta>,
+      countProductInCategory = true,
+    ) => {
+      let prodBucket = prodMap.get(meta.prodKey);
+      if (!prodBucket) {
+        prodBucket = {
+          key: meta.prodKey,
+          productId: meta.resolvedProdId,
+          productName: meta.resolvedProdName,
+          categoryId: meta.resolvedCatId,
+          categoryName: meta.resolvedCatName,
+          quantity: 0,
+          grossMinor: 0,
+          discountMinor: 0,
+          netMinor: 0,
+          cancelledCount: 0,
+          cancelledMinor: 0,
+          openOrdersCount: 0,
+          openOrdersMinor: 0,
+        };
+        prodMap.set(meta.prodKey, prodBucket);
+      }
+
+      let catBucket = catMap.get(meta.catKey);
+      if (!catBucket) {
+        catBucket = {
+          key: meta.catKey,
+          categoryId: meta.resolvedCatId,
+          categoryName: meta.resolvedCatName,
+          productKeys: new Set<string>(),
+          quantity: 0,
+          grossMinor: 0,
+          discountMinor: 0,
+          netMinor: 0,
+          cancelledCount: 0,
+          cancelledMinor: 0,
+        };
+        catMap.set(meta.catKey, catBucket);
+      }
+      if (countProductInCategory) {
+        catBucket.productKeys.add(meta.prodKey);
+      }
+      return { prodBucket, catBucket };
+    };
+
+    let checksCount = 0;
+    let totalQuantitySold = 0;
+    let totalGrossMinor = 0;
+    let totalDiscountMinor = 0;
+    let totalNetMinor = 0;
+    let totalCancelledCount = 0;
+    let totalCancelledMinor = 0;
+    let openOrdersItemsCount = 0;
+    let openOrdersMinor = 0;
+
+    for (const co of input.completedOrders) {
+      checksCount += 1;
+      const branchId = co.restaurantId;
+      const snapshotOrders = Array.isArray(co.ordersSnapshot)
+        ? (co.ordersSnapshot as SnapshotOrderLike[])
+        : [];
+      const checkLines: BillableSnapshotLine[] = [];
+
+      for (let ordIdx = 0; ordIdx < snapshotOrders.length; ordIdx++) {
+        const ord = snapshotOrders[ordIdx];
+        const items = Array.isArray(ord.items) ? ord.items : [];
+        for (const item of items) {
+          const qty = Math.max(0, Math.floor(Number(item.quantity ?? 1)));
+          if (qty <= 0) continue;
+          const unitMinor = toMinorUnits(Number(item.price ?? 0));
+          const lineGrossMinor = Math.max(0, unitMinor * qty);
+          const pid =
+            typeof item.productId === 'string' && item.productId.trim()
+              ? item.productId.trim()
+              : null;
+          const pName = (item.productName || 'Ürün').trim() || 'Ürün';
+
+          if (item.status === 'cancelled') {
+            const meta = resolveMeta(branchId, pid, pName);
+            const { prodBucket, catBucket } = ensureAgg(meta, false);
+            prodBucket.cancelledCount += qty;
+            prodBucket.cancelledMinor += lineGrossMinor;
+            catBucket.cancelledCount += qty;
+            catBucket.cancelledMinor += lineGrossMinor;
+            totalCancelledCount += qty;
+            totalCancelledMinor += lineGrossMinor;
+            continue;
+          }
+
+          if (!OrderStatusPolicy.isItemOnActiveBill(item.status || 'served')) {
+            continue;
+          }
+
+          checkLines.push({
+            orderKey: `${co.id}:${ordIdx}`,
+            sellerId: null,
+            sellerName: '',
+            productId: pid,
+            productName: pName,
+            quantity: qty,
+            grossMinor: lineGrossMinor,
+            discountMinor: 0,
+            netMinor: lineGrossMinor,
+          });
+        }
+      }
+
+      if (checkLines.length === 0) {
+        const checkNetMinor = Math.max(0, toMinorUnits(co.netAmount ?? 0));
+        if (checkNetMinor > 0) {
+          const checkGrossMinor = Math.max(checkNetMinor, toMinorUnits(co.totalAmount ?? 0));
+          const checkDiscMinor = Math.max(0, checkGrossMinor - checkNetMinor);
+          const meta = {
+            resolvedProdId: null,
+            resolvedProdName: 'Kalem Detaysız Tahsilat',
+            resolvedCatId: null,
+            resolvedCatName: 'Diğer',
+            prodKey: 'unitemized:check',
+            catKey: 'cat:diger',
+          };
+          const { prodBucket, catBucket } = ensureAgg(meta, true);
+          prodBucket.quantity += 1;
+          prodBucket.grossMinor += checkGrossMinor;
+          prodBucket.discountMinor += checkDiscMinor;
+          prodBucket.netMinor += checkNetMinor;
+          catBucket.quantity += 1;
+          catBucket.grossMinor += checkGrossMinor;
+          catBucket.discountMinor += checkDiscMinor;
+          catBucket.netMinor += checkNetMinor;
+          totalQuantitySold += 1;
+          totalGrossMinor += checkGrossMinor;
+          totalDiscountMinor += checkDiscMinor;
+          totalNetMinor += checkNetMinor;
+        }
+        continue;
+      }
+
+      const snapshotGrossMinor = checkLines.reduce((s, l) => s + l.grossMinor, 0);
+      const checkNetMinor = Math.max(0, toMinorUnits(co.netAmount ?? 0));
+      const checkDiscountMinor = Math.max(
+        toMinorUnits(co.discountAmount ?? 0),
+        Math.max(0, snapshotGrossMinor - checkNetMinor),
+      );
+      allocateDiscountProportionally(checkLines, checkDiscountMinor);
+
+      for (const line of checkLines) {
+        const meta = resolveMeta(branchId, line.productId, line.productName);
+        const { prodBucket, catBucket } = ensureAgg(meta, true);
+        prodBucket.quantity += line.quantity;
+        prodBucket.grossMinor += line.grossMinor;
+        prodBucket.discountMinor += line.discountMinor;
+        prodBucket.netMinor += line.netMinor;
+
+        catBucket.quantity += line.quantity;
+        catBucket.grossMinor += line.grossMinor;
+        catBucket.discountMinor += line.discountMinor;
+        catBucket.netMinor += line.netMinor;
+
+        totalQuantitySold += line.quantity;
+        totalGrossMinor += line.grossMinor;
+        totalDiscountMinor += line.discountMinor;
+        totalNetMinor += line.netMinor;
+      }
+    }
+
+    if (input.activeOrders && input.activeOrderItemsByOrderId) {
+      for (const ord of input.activeOrders) {
+        const items = input.activeOrderItemsByOrderId.get(ord.id) ?? [];
+        for (const item of items) {
+          const qty = Math.max(0, Math.floor(Number(item.quantity ?? 1)));
+          if (qty <= 0) continue;
+          const lineMinor = Math.max(0, toMinorUnits(Number(item.price ?? 0)) * qty);
+          const pid = item.productId?.trim() || null;
+          const pName = (item.productName || 'Ürün').trim() || 'Ürün';
+          if (item.status === 'cancelled') {
+            const meta = resolveMeta(ord.restaurantId, pid, pName);
+            const { prodBucket, catBucket } = ensureAgg(meta, false);
+            prodBucket.cancelledCount += qty;
+            prodBucket.cancelledMinor += lineMinor;
+            catBucket.cancelledCount += qty;
+            catBucket.cancelledMinor += lineMinor;
+            totalCancelledCount += qty;
+            totalCancelledMinor += lineMinor;
+          } else if (OrderStatusPolicy.isItemOnActiveBill(item.status)) {
+            const meta = resolveMeta(ord.restaurantId, pid, pName);
+            const { prodBucket } = ensureAgg(meta, false);
+            prodBucket.openOrdersCount += qty;
+            prodBucket.openOrdersMinor += lineMinor;
+            openOrdersItemsCount += qty;
+            openOrdersMinor += lineMinor;
+          }
+        }
+      }
+    }
+
+    const products: ProductSalesSummaryItemDto[] = Array.from(prodMap.values())
+      .filter((p) => p.quantity > 0 || p.cancelledCount > 0 || p.openOrdersCount > 0)
+      .sort(
+        (a, b) =>
+          b.netMinor - a.netMinor ||
+          b.quantity - a.quantity ||
+          b.openOrdersMinor - a.openOrdersMinor ||
+          a.productName.localeCompare(b.productName, 'tr-TR'),
+      )
+      .map((p) => ({
+        productId: p.productId,
+        productName: p.productName,
+        categoryId: p.categoryId,
+        categoryName: p.categoryName,
+        quantity: p.quantity,
+        unitPriceAvg:
+          p.quantity > 0 ? fromMinorUnits(Math.round(p.grossMinor / p.quantity)) : 0,
+        grossSales: fromMinorUnits(p.grossMinor),
+        discountShare: fromMinorUnits(p.discountMinor),
+        netSales: fromMinorUnits(p.netMinor),
+        revenueSharePct:
+          totalNetMinor > 0 ? Math.round((p.netMinor / totalNetMinor) * 1000) / 10 : 0,
+        cancelledCount: p.cancelledCount,
+        cancelledAmount: fromMinorUnits(p.cancelledMinor),
+        openOrdersCount: p.openOrdersCount,
+        openOrdersAmount: fromMinorUnits(p.openOrdersMinor),
+      }));
+
+    const categories: CategorySalesSummaryItemDto[] = Array.from(catMap.values())
+      .filter((c) => c.quantity > 0 || c.cancelledCount > 0)
+      .sort((a, b) => b.netMinor - a.netMinor || b.quantity - a.quantity)
+      .map((c) => ({
+        categoryId: c.categoryId,
+        categoryName: c.categoryName,
+        productCount: c.productKeys.size,
+        quantity: c.quantity,
+        grossSales: fromMinorUnits(c.grossMinor),
+        discountShare: fromMinorUnits(c.discountMinor),
+        netSales: fromMinorUnits(c.netMinor),
+        revenueSharePct:
+          totalNetMinor > 0 ? Math.round((c.netMinor / totalNetMinor) * 1000) / 10 : 0,
+        cancelledCount: c.cancelledCount,
+        cancelledAmount: fromMinorUnits(c.cancelledMinor),
+      }));
+
+    return {
+      summary: {
+        checksCount,
+        productVarietyCount: products.filter((p) => p.quantity > 0).length,
+        totalQuantitySold,
+        totalGrossSales: fromMinorUnits(totalGrossMinor),
+        totalDiscount: fromMinorUnits(totalDiscountMinor),
+        totalNetSales: fromMinorUnits(totalNetMinor),
+        totalCancelledCount,
+        totalCancelledAmount: fromMinorUnits(totalCancelledMinor),
+        openOrdersItemsCount,
+        openOrdersAmount: fromMinorUnits(openOrdersMinor),
+      },
+      categories,
+      products,
+    };
+  }
+
   static computeLineCommission(params: {
     staffEntity: RestaurantStaffEntity | null;
     product?: ProductEntity;
@@ -671,3 +1069,4 @@ export class StaffSalesCommissionPolicy {
     return { commissionMinor: 0, ruleSource: 'none', ruleValue: 0 };
   }
 }
+

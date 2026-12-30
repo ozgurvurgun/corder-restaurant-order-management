@@ -4,8 +4,149 @@ import {
   type CashShift,
   type ClosedTable,
   type DailyReport,
+  type PanelCategory,
+  type PanelProduct,
   type RestaurantSettings,
 } from "../panel-types"
+
+export interface SoldProductSummaryRow {
+  key: string
+  productId: string | null
+  name: string
+  categoryName: string
+  quantity: number
+  grossRevenue: number
+  netRevenue: number
+  cancelledQuantity: number
+}
+
+/**
+ * Aggregates every sold (and cancelled) product across closed tables in full
+ * without top-N truncation, resolving category names from catalog metadata.
+ */
+export function aggregateSoldProductsFromClosedTables(
+  closedTables: ClosedTable[],
+  catalog?: { products?: PanelProduct[]; categories?: PanelCategory[] },
+): SoldProductSummaryRow[] {
+  const categoryById = new Map<string, string>()
+  for (const c of catalog?.categories ?? []) {
+    categoryById.set(c.id, c.name)
+  }
+  const productById = new Map<string, PanelProduct>()
+  const productByName = new Map<string, PanelProduct>()
+  for (const p of catalog?.products ?? []) {
+    productById.set(p.id, p)
+    const nk = p.name.trim().toLocaleLowerCase("tr-TR")
+    if (nk && !productByName.has(nk)) productByName.set(nk, p)
+  }
+
+  const productMap = new Map<
+    string,
+    {
+      key: string
+      productId: string | null
+      name: string
+      categoryName: string
+      quantity: number
+      grossMinor: number
+      netMinor: number
+      cancelledQuantity: number
+    }
+  >()
+
+  const resolveMeta = (productId?: string | null, productName?: string) => {
+    const cleanName = (productName || "Ürün").trim() || "Ürün"
+    const prod =
+      (productId ? productById.get(productId) : undefined) ??
+      productByName.get(cleanName.toLocaleLowerCase("tr-TR"))
+    const catName =
+      (prod?.categoryId ? categoryById.get(prod.categoryId) : undefined) ||
+      "Diğer"
+    const resolvedName = prod?.name || cleanName
+    const key = prod?.id || productId || `name:${resolvedName.toLocaleLowerCase("tr-TR")}`
+    return { key, productId: prod?.id ?? productId ?? null, resolvedName, catName }
+  }
+
+  for (const ct of closedTables) {
+    const billLines: Array<{
+      meta: ReturnType<typeof resolveMeta>
+      quantity: number
+      grossMinor: number
+    }> = []
+
+    for (const o of ct.orders ?? []) {
+      for (const i of o.items) {
+        const qty = Math.max(0, Math.floor(Number(i.quantity || 0)))
+        if (qty <= 0) continue
+        const lineGrossMinor = toMinorUnits(i.price) * qty
+        const meta = resolveMeta(i.productId, i.productName)
+        if (i.status === "cancelled") {
+          const prev = productMap.get(meta.key) ?? {
+            key: meta.key,
+            productId: meta.productId,
+            name: meta.resolvedName,
+            categoryName: meta.catName,
+            quantity: 0,
+            grossMinor: 0,
+            netMinor: 0,
+            cancelledQuantity: 0,
+          }
+          prev.cancelledQuantity += qty
+          productMap.set(meta.key, prev)
+          continue
+        }
+        if (!itemCountsTowardBill(i)) continue
+        billLines.push({ meta, quantity: qty, grossMinor: lineGrossMinor })
+      }
+    }
+
+    if (billLines.length === 0) continue
+    const snapshotGrossMinor = billLines.reduce((s, l) => s + l.grossMinor, 0)
+    const checkNetMinor = Math.max(0, toMinorUnits(ct.netAmount || 0))
+    const discountMinor = Math.max(
+      toMinorUnits(ct.discountAmount || 0),
+      Math.max(0, snapshotGrossMinor - checkNetMinor),
+    )
+
+    for (const line of billLines) {
+      const lineDiscountMinor =
+        snapshotGrossMinor > 0 && discountMinor > 0
+          ? Math.min(
+              line.grossMinor,
+              Math.round((Math.min(discountMinor, snapshotGrossMinor) * line.grossMinor) / snapshotGrossMinor),
+            )
+          : 0
+      const lineNetMinor = Math.max(0, line.grossMinor - lineDiscountMinor)
+      const prev = productMap.get(line.meta.key) ?? {
+        key: line.meta.key,
+        productId: line.meta.productId,
+        name: line.meta.resolvedName,
+        categoryName: line.meta.catName,
+        quantity: 0,
+        grossMinor: 0,
+        netMinor: 0,
+        cancelledQuantity: 0,
+      }
+      prev.quantity += line.quantity
+      prev.grossMinor += line.grossMinor
+      prev.netMinor += lineNetMinor
+      productMap.set(line.meta.key, prev)
+    }
+  }
+
+  return Array.from(productMap.values())
+    .sort((a, b) => b.netMinor - a.netMinor || b.quantity - a.quantity)
+    .map((p) => ({
+      key: p.key,
+      productId: p.productId,
+      name: p.name,
+      categoryName: p.categoryName,
+      quantity: p.quantity,
+      grossRevenue: fromMinorUnits(p.grossMinor),
+      netRevenue: fromMinorUnits(p.netMinor),
+      cancelledQuantity: p.cancelledQuantity,
+    }))
+}
 import { getRestaurant } from "../api/http-client"
 import {
   computeDateFilterBounds,
@@ -227,31 +368,13 @@ export function computeReportForClosedTables(
     count: p.count,
   }))
 
-  const productMap = new Map<
-    string,
-    { name: string; quantity: number; revenueMinorUnits: number }
-  >()
-  closedTables.forEach((ct) => {
-    ct.orders?.forEach((o) => {
-      o.items.filter(itemCountsTowardBill).forEach((i) => {
-        const prev = productMap.get(i.productName) || {
-          name: i.productName,
-          quantity: 0,
-          revenueMinorUnits: 0,
-        }
-        prev.quantity += i.quantity
-        prev.revenueMinorUnits += toMinorUnits(i.price) * i.quantity
-        productMap.set(i.productName, prev)
-      })
-    })
-  })
-  const topProducts = Array.from(productMap.values())
-    .sort((a, b) => b.revenueMinorUnits - a.revenueMinorUnits)
+  const topProducts = aggregateSoldProductsFromClosedTables(closedTables)
+    .filter((p) => p.quantity > 0)
     .slice(0, 10)
     .map((p) => ({
       name: p.name,
       quantity: p.quantity,
-      revenue: fromMinorUnits(p.revenueMinorUnits),
+      revenue: p.grossRevenue,
     }))
 
   const waiterMap = new Map<

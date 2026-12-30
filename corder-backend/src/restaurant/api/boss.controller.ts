@@ -65,6 +65,21 @@ export class BossController {
     return this.staffSalesReport.getForBoss(user.sub, { branchId, from, to });
   }
 
+  @Get('product-sales')
+  getProductSales(
+    @RestaurantUser() user: { sub: string; role?: string; isBoss?: boolean },
+    @Query('branchId') branchId?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    this.assertBossActor(user, 'Only Boss accounts can access product sales reports');
+    return this.staffSalesReport.getProductSalesForBoss(user.sub, {
+      branchId,
+      from,
+      to,
+    });
+  }
+
   @Get('sub-bosses')
   listSubBosses(
     @RestaurantUser() user: { sub: string; role?: string; isBoss?: boolean },
